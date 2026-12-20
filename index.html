@@ -68,6 +68,9 @@
   .tile .t-name{font-size:calc(13px * var(--fs)); font-weight:600; color:var(--accent-ink); display:flex; justify-content:space-between; gap:6px;}
   .tile .t-unit{font-weight:400; color:var(--ink-faint); font-size:calc(11.5px * var(--fs)); white-space:nowrap;}
   .tile .t-val{font-size:calc(20px * (1 + (var(--fs) - 1) * .5)); font-weight:600; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tile .t-val.both{font-size:calc(16px * (1 + (var(--fs) - 1) * .5)); margin-top:7px; margin-bottom:1px;}
+  .tile .t-val.both i{font-style:normal; color:var(--ink-faint); font-weight:400; margin:0 3px;}
+  .tile.hero .t-val.both i{color:#fff; opacity:.7;}
   .tile .t-chg{font-size:calc(12.5px * var(--fs)); margin-top:2px; white-space:nowrap; color:var(--ink-faint);}
   .tile.hero .t-name, .tile.hero .t-unit, .tile.hero .t-chg{color:#fff; opacity:.92;}
   .up{color:var(--pos-ink) !important;} .down{color:var(--danger-ink) !important;}
@@ -161,7 +164,7 @@
   </section>
   <section class="card">
     <h2><span class="grow">Плитки</span><button type="button" class="info-btn" data-info="infoTiles" aria-expanded="false" aria-label="Пояснение">i</button></h2>
-    <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка/продажа — и для крипты.</p>
+    <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка, продажа или оба курса — и для крипты. При «Оба» изменение за сутки — по продаже.</p>
     <div class="set-row"><span>USD, EUR</span><div class="seg" id="segTileSrc"></div></div>
     <div class="set-row"><span>Курс</span><div class="seg" id="segTileSide"></div></div>
   </section>
@@ -182,7 +185,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.0', APP_DATE='20.12.2026';
+const APP_VERSION='1.1', APP_DATE='20.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2026;                 // с этого года бот ведёт историю
 const CHECK_EVERY=30*60*1000;          // latest.json — не чаще раза в 30 минут
@@ -394,7 +397,9 @@ async function renderHome(opt){
   if(!latest){el.innerHTML='';$('#tilesNote').textContent='';return;}
   const html=[];
   for(const a of ASSETS){
-    const id=seriesId(a.k,a.src?S.tileSrc:null,S.tileSide);
+    const both=S.tileSide==='both';
+    const id=seriesId(a.k,a.src?S.tileSrc:null,both?'sell':S.tileSide);
+    const buy=both&&id.endsWith('-sell')?latestOf(id.replace(/-sell$/,'-buy')):null;
     const s=latestOf(id);
     const d=digitsOf(id);
     const prev=s?await prevDayValue(id,opt):null;
@@ -402,15 +407,20 @@ async function renderHome(opt){
     const cls=['tile','c-'+a.color];if(a.k==='usd')cls.push('hero');
     html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
       <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
-      <div class="t-val">${s?fmtNum(s.value,d):'—'}</div>
+      <div class="t-val${buy?' both':''}">${!s?'—':buy?`${fmtNum(buy.value,d)}<i>/</i>${fmtNum(s.value,d)}`:fmtNum(s.value,d)}</div>
       <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div></button>`);
   }
   el.innerHTML=html.join('');
-  $('#tilesNote').textContent=`USD, EUR: ${SRC[S.tileSrc].toLowerCase()}${S.tileSrc==='nbu'?'':' · '+SIDE[S.tileSide].toLowerCase()}`;
+  fitTiles();
+  $('#tilesNote').textContent=`USD, EUR: ${SRC[S.tileSrc].toLowerCase()}${S.tileSrc==='nbu'?'':' · '+(S.tileSide==='both'?'покупка / продажа':SIDE[S.tileSide].toLowerCase())}`;
 }
+// длинные числа («Оба», крупный шрифт) — уменьшить, чтобы не обрезались
+function fitTiles(){for(const v of document.querySelectorAll('#tiles .t-val')){v.style.fontSize='';
+  let f=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&f>11){f-=0.5;v.style.fontSize=f+'px';}}}
+addEventListener('resize',()=>{if(!$('#s-home').hidden)fitTiles();});
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
   const a=ASSETS.find(x=>x.k===b.dataset.asset);S.asset=a.k;
-  if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide;saveS();showTab('chart');});
+  if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide==='both'?'sell':S.tileSide;saveS();showTab('chart');});
 
 /* ---------- график ---------- */
 let chartGen=0,CH=null;
@@ -534,7 +544,7 @@ function renderSvc(){
   segHTML($('#segTheme'),[['auto','Авто'],['light','Светлая'],['dark','Тёмная']],S.theme,'v');
   segHTML($('#segFont'),[['0.9','А−'],['1','А'],['1.1','А+'],['1.2','А++']],String(S.fs),'v');
   segHTML($('#segTileSrc'),Object.entries(SRC),S.tileSrc,'v');
-  segHTML($('#segTileSide'),Object.entries(SIDE),S.tileSide,'v');
+  segHTML($('#segTileSide'),[...Object.entries(SIDE),['both','Оба']],S.tileSide,'v');
   $('#aboutBox').innerHTML=`Динамика курсов валют, металлов и криптовалют. Данные собирает бот «Мониторинг».<br>Версия ${APP_VERSION} от ${APP_DATE}<div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
 }
 $('#segTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.v;saveS();applyView();renderSvc();});
