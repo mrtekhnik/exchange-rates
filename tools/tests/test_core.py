@@ -70,7 +70,7 @@ def wait_tiles(page):
 def main():
     os.makedirs(SHOTS, exist_ok=True)
     srv = server()
-    files = mockdata.build()
+    files = mockdata.build(skip_years=(2017,))
     latest = json.loads(files['latest.json'])
     L = {s['id']: s for s in latest['series']}
     try:
@@ -93,17 +93,20 @@ def main():
             check('BTC без копеек', page.locator('#tiles .tile').nth(4).locator('.t-val').inner_text() == fmt(L['btc-sell']['value'], 0))
             check('USDT 4 знака', page.locator('#tiles .tile').nth(6).locator('.t-val').inner_text() == fmt(L['usdt-sell']['value'], 4))
             chg = usd.locator('.t-chg').inner_text()
-            check('изменение за сутки ▲/▼ и %', re.search(r'[▲▼=].*%', chg), chg)
-            # ожидаемое изменение USD: точка сутки назад
+            check('USD по карте — истории за сутки нет (карта с сегодняшнего дня): «—»', chg.strip() == '—', chg)
+            # BTC: изменение к точке сутки назад
+            btc = page.locator('#tiles .tile').nth(4).locator('.t-chg').inner_text()
+            check('изменение за сутки ▲/▼ и %', re.search(r'[▲▼=].*%', btc), btc)
             pts = []
             for k, v in files.items():
                 if k.startswith('hourly/'):
-                    for s in json.loads(v)['series']:
-                        if s['id'] == 'usd-card-sell': pts += s['points']
-            t_last = datetime.fromisoformat(L['usd-card-sell']['time'])
-            prev = min(pts, key=lambda p: abs((datetime.fromisoformat(p[0]) - (t_last - timedelta(days=1))).total_seconds()))[1]
-            exp_abs = fmt(abs(L['usd-card-sell']['value'] - prev), 2)
-            check('изменение USD посчитано верно', exp_abs in chg, f'{chg} ждали {exp_abs}')
+                    for s_ in json.loads(v)['series']:
+                        if s_['id'] == 'btc-sell': pts += s_['points']
+            t_last = datetime.fromisoformat(L['btc-sell']['time'])
+            prev = min(pts, key=lambda p_: abs((datetime.fromisoformat(p_[0]) - (t_last - timedelta(days=1))).total_seconds()))[1]
+            pct = abs(L['btc-sell']['value'] - prev) / prev * 100
+            exp = fmt(pct, 2 if pct < 0.1 else 1) + ' %'
+            check('изменение BTC посчитано верно', exp in btc, f'{btc} ждали {exp}')
             gold = page.locator('#tiles .tile').nth(2)
             check('полоска золота', 'c-gold' in gold.get_attribute('class') and 'c-silver' in page.locator('#tiles .tile').nth(3).get_attribute('class'))
             check('шапка: «Обновлено»', page.inner_text('#sub').startswith('Обновлено'), page.inner_text('#sub'))
@@ -119,29 +122,43 @@ def main():
             def per(k):
                 page.click(f'#segPer button[data-v="{k}"]')
                 page.wait_for_function(f"document.querySelector('#segPer .on').dataset.v==='{k}' && +document.querySelector('#chart').dataset.n>0")
-                page.wait_for_timeout(250)
+                page.wait_for_timeout(300)
                 return int(page.get_attribute('#chart', 'data-n'))
+            na = per('all')
+            check('карта «Всё» — только с сегодняшнего дня (одна точка, видна кружком)', na == 1 and page.locator('#chart circle[r="3.5"]').count() == 1, na)
+            page.click('#segSrc button[data-v="cash"]'); page.wait_for_timeout(300)
+            check('касса', page.text_content('#chTitle') == 'EUR в кассе, продажа')
             n1 = per('1'); check('1 день — почасовые (~25 точек)', 23 <= n1 <= 26, n1)
             n7 = per('7'); check('7 дней — почасовые (~169)', 165 <= n7 <= 170, n7)
-            n30 = per('30'); check('30 дней — почасовые (~721)', 700 <= n30 <= 722, n30)
-            # статистика за 30 дней
-            ep = []
+            n30 = per('30'); check('30 дней — дневные (~31)', 30 <= n30 <= 32, n30)
+            # статистика за 30 дней — по закрытию дня
+            dp = []
             for k, v in files.items():
-                if k.startswith('hourly/'):
-                    for s in json.loads(v)['series']:
-                        if s['id'] == 'eur-card-sell': ep += s['points']
-            t_end = datetime.fromisoformat(L['eur-card-sell']['time'])
-            vals = [p[1] for p in sorted(ep) if t_end - timedelta(days=30) - timedelta(minutes=1) <= datetime.fromisoformat(p[0]) <= t_end]
+                if k.startswith('daily/'):
+                    for s_ in json.loads(v)['series']:
+                        if s_['id'] == 'eur-cash-sell': dp += s_['points']
+            end_day = L['eur-cash-sell']['time'][:10]
+            start_day = (datetime.fromisoformat(end_day) - timedelta(days=30)).date().isoformat()
+            vals = [p_[4] for p_ in sorted(dp) if start_day <= p_[0] <= end_day]
             st = lambda n: page.locator(f'.stat[data-stat="{n}"] .v').inner_text()
             check('мин за 30 дней', st('Мин') == fmt(min(vals), 2), (st('Мин'), fmt(min(vals), 2)))
             check('макс за 30 дней', st('Макс') == fmt(max(vals), 2), (st('Макс'), fmt(max(vals), 2)))
             check('среднее за 30 дней', st('Среднее') == fmt(sum(vals) / len(vals), 2), (st('Среднее'), fmt(sum(vals) / len(vals), 2)))
             check('изменение за период', '%' in st('Изменение'))
+            hourly_hits = sum(v for k, v in data.hits.items() if k.startswith('hourly/'))
+            check('для 30 дней почасовые не скачиваются (только 8 дней для недели)', hourly_hits <= 9, hourly_hits)
             n90 = per('90'); check('3 месяца — дневные (~93)', 90 <= n90 <= 94, n90)
-            ny = per('365'); check('год — дневные', 300 <= ny <= 367, ny)
-            na = per('all'); check('всё — дневные', na >= ny, (na, ny))
-            daily_hits = data.hits.get(f'daily/{datetime.now().year}.json', 0)
-            check('дневной файл скачан один раз', daily_hits == 1, daily_hits)
+            ny = per('365'); check('год — дневные, через границу лет', 360 <= ny <= 368, ny)
+            na = per('all'); check('касса «Всё» — с 2020 года', page.evaluate("CH.pts[0][2]") == '01.01.2020' and na > 365 * 6, (na, page.evaluate("CH.pts[0][2]")))
+            check('«Всё»: подписи оси — годы', page.evaluate("[...document.querySelectorAll('#chart text')].filter(t=>/^20\\d\\d$/.test(t.textContent)).length") >= 3)
+            page.screenshot(path=os.path.join(SHOTS, 'pc_chart_all.png'))
+            page.click('#segSrc button[data-v="nbu"]'); page.wait_for_timeout(600)
+            check('НБУ «Всё» — с 2015 года', page.evaluate("CH.pts[0][2]") == '01.01.2015', page.evaluate("CH.pts[0][2]"))
+            check('пропущенный год (404) — разрыв линии, без ошибки', page.evaluate("CH.pts.every(p=>!p[2].endsWith('2017'))") and page.get_attribute('#chart path', 'd').count('M') == 2)
+            yh = {k: v for k, v in data.hits.items() if k.startswith('daily/')}
+            check('годы с 2015 запрошены, каждый — один раз', len(yh) == datetime.now().year - 2015 + 1 and all(v == 1 for v in yh.values()), yh)
+            page.click('#segPer button[data-v="7"]'); page.wait_for_timeout(300)
+            page.click('#segSrc button[data-v="cash"]'); page.wait_for_timeout(300)
             per('7')
             # наведение
             box = page.locator('#chart').bounding_box()
@@ -151,8 +168,6 @@ def main():
             page.mouse.move(5, 5)
             check('уход мыши прячет подсказку', page.locator('#tip').is_hidden())
             # переключатели
-            page.click('#segSrc button[data-v="cash"]'); page.wait_for_timeout(300)
-            check('касса', page.text_content('#chTitle') == 'EUR в кассе, продажа')
             page.click('#segSide button[data-v="buy"]'); page.wait_for_timeout(300)
             check('покупка', page.text_content('#chTitle') == 'EUR в кассе, покупка')
             page.click('#segSrc button[data-v="nbu"]'); page.wait_for_timeout(400)
@@ -193,9 +208,12 @@ def main():
             check('latest.json не запрашивается чаще раза в 30 мин', data.hits.get('latest.json') == before.get('latest.json'), (before.get('latest.json'), data.hits.get('latest.json')))
             check('настройки сохранились', page.evaluate("document.documentElement.dataset.theme") == 'dark')
             page.click('#tabs button[data-tab=chart]')
-            page.click('#segPer button[data-v="30"]'); page.wait_for_timeout(800)
+            page.click('#segPer button[data-v="7"]'); page.wait_for_timeout(800)
             old = [k for k in data.hits if k.startswith('hourly/') and k < 'hourly/' + (datetime.now() - timedelta(days=2)).date().isoformat()]
             check('старые почасовые не перекачиваются', all(data.hits[k] == 1 for k in old), {k: data.hits[k] for k in old if data.hits[k] != 1})
+            page.click('#segPer button[data-v="all"]'); page.wait_for_timeout(800)
+            past = {k: v for k, v in data.hits.items() if k.startswith('daily/') and k < f'daily/{datetime.now().year - 1}'}
+            check('прошлые годы после перезапуска не перекачиваются', past and all(v == 1 for v in past.values()), past)
             page.click('#refreshBtn'); page.wait_for_timeout(800)
             check('кнопка «Обновить» проверяет сразу', data.hits.get('latest.json') == before.get('latest.json', 0) + 1)
 
@@ -217,6 +235,24 @@ def main():
             page.goto(APP); wait_tiles(page)
             check('метка «Данные устарели»', page.locator('#staleBox').is_visible() and 'Данные устарели' in page.inner_text('#staleBox'))
             check('в шапке — «устарели» и время', page.inner_text('#sub').startswith('Данные устарели'))
+            ctx.close()
+
+            print('\n— Пропуск в данных (как в настоящем daily/2026.json)')
+            f4 = mockdata.build()
+            import json as _j
+            y = datetime.now().year
+            dj = _j.loads(f4[f'daily/{y}.json'])
+            for s_ in dj['series']: s_['points'] = s_['points'][-2:] if s_['id'].endswith('-nbu') else s_['points'][-1:]   # в текущем году — только последние дни
+            f4[f'daily/{y}.json'] = _j.dumps(dj, ensure_ascii=False)
+            f4 = {k: v for k, v in f4.items() if not k.startswith('hourly/') or k >= 'hourly/' + datetime.now().date().isoformat()}
+            d4 = Data(f4)
+            ctx = new_ctx(b, d4); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page); page.wait_for_timeout(500)
+            g = page.locator('#tiles .tile').nth(2).locator('.t-chg').inner_text()
+            check('после пропуска — не сравнивать с давним днём', g.strip() != '—' and '%' in g, g)
+            bt = page.locator('#tiles .tile').nth(4).locator('.t-chg').inner_text()
+            check('крипта без вчерашних данных — «—»', bt.strip() == '—', bt)
+            check('нет ошибок JS', not errs, errs)
             ctx.close()
 
             print('\n— Первый запуск без сети')
