@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Курсы</title>
+<meta name="theme-color" content="#3E4E6B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --fs:1;
+    --bg:#F2F4F7; --surface:#FFFFFF; --ink:#22303F; --ink-soft:#66748A; --ink-faint:#5B6779;
+    --primary:#3E4E6B; --primary-soft:#E7EBF3; --accent-ink:#3E4E6B;
+    --gold:#E8C468; --gold-soft:#FBF3DE; --green:#6FAE8D; --silver:#AEB6C2; --blue:#7F95BD;
+    --pos-ink:#2E7D4F; --danger-ink:#A6402F; --warn-ink:#8A6D1F;
+    --border:#E4E8EF; --pline:#B9C4D8; --hair:rgba(0,0,0,.08); --toast-bg:#22303F;
+    --btn-bg:#DADFE6; --btn-bg:color-mix(in srgb, var(--bg) 85%, #3E4E6B);
+    --tile-bg:#E2E7EF;
+    --radius:16px; --radius-sm:10px;
+    --grid:#E4E8EF; --line:#3E4E6B;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#10151B; --surface:#1A212B; --ink:#E8ECF2; --ink-soft:#A9B4C4; --ink-faint:#8793A5;
+    --primary:#4F6794; --primary-soft:#243044; --accent-ink:#A9BEE8;
+    --gold-soft:#3A3220; --silver:#8E98A8; --blue:#6F86B3;
+    --pos-ink:#7FCB9C; --danger-ink:#F0958A; --warn-ink:#E8C468;
+    --border:#2B3442; --pline:#4A5772; --hair:rgba(255,255,255,.12); --toast-bg:#2B3442;
+    --btn-bg:#29323F; --btn-bg:color-mix(in srgb, var(--bg) 80%, #8FA6D0);
+    --tile-bg:#232D3C;
+    --grid:#2B3442; --line:#A9BEE8;
+  }
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:Roboto,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; min-height:100vh; -webkit-tap-highlight-color:transparent;}
+  button{font-family:inherit; cursor:pointer;}
+
+  .topbar{position:sticky; top:0; z-index:20; background:var(--primary); color:#fff; padding:14px 16px 0; border-radius:0 0 20px 20px;}
+  :root[data-theme="dark"] .topbar{background:#2A3750;}
+  .topbar h1{margin:0; padding-right:52px; font-size:calc(18px * var(--fs)); font-weight:500; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar .sub{font-size:calc(12.5px * var(--fs)); opacity:.8; margin-top:2px; padding-right:52px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar .sub.stale{opacity:1; color:#FFD98A;}
+  .tb-btn{position:absolute; right:12px; top:12px; width:38px; height:38px; border-radius:50%; border:none; background:rgba(255,255,255,.16); color:#fff; display:flex; align-items:center; justify-content:center; padding:0;}
+  .tb-btn svg{width:20px; height:20px;}
+  .tb-btn:disabled{opacity:.5;}
+  .tabs{display:flex; gap:4px; margin:12px -6px 0; padding:0 0 10px;}
+  .tabs button{flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
+  .tabs button.on{background:rgba(255,255,255,.18); color:#fff;}
+
+  .screen{padding:14px 14px 90px; max-width:720px; margin:0 auto;}
+  .card{background:var(--surface); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px; border:1px solid var(--border);}
+  .card h2{font-size:calc(13.5px * var(--fs)); font-weight:600; color:var(--accent-ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
+  .card h2 .grow{flex:1;}
+  .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid var(--border); border-radius:50%; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
+  .info-btn[aria-expanded="true"]{color:var(--ink); border-color:var(--ink-soft);}
+  .card-info{font-size:calc(12.5px * var(--fs)); color:var(--ink-soft); margin:-4px 0 12px; line-height:1.45;}
+  .stale-box{margin:0 0 12px; padding:8px 10px; border-radius:8px; background:var(--gold-soft); color:var(--warn-ink); font-size:calc(13px * var(--fs));}
+
+  .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
+  @media (min-width:560px){ .tiles{grid-template-columns:repeat(3,1fr);} }
+  .tile{position:relative; text-align:left; background:var(--bg); border:1px solid var(--pline); border-top:5px solid var(--blue); border-radius:var(--radius-sm); padding:8px 12px 10px; color:var(--ink); min-width:0;}
+  .tile.c-gold{border-top-color:var(--gold);} .tile.c-silver{border-top-color:var(--silver);}
+  .tile.hero{background:var(--primary); border-color:var(--primary); border-top-color:var(--gold); color:#fff;}
+  .tile .t-name{font-size:calc(13px * var(--fs)); font-weight:600; color:var(--accent-ink); display:flex; justify-content:space-between; gap:6px;}
+  .tile .t-unit{font-weight:400; color:var(--ink-faint); font-size:calc(11.5px * var(--fs)); white-space:nowrap;}
+  .tile .t-val{font-size:calc(20px * (1 + (var(--fs) - 1) * .5)); font-weight:600; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tile .t-chg{font-size:calc(12.5px * var(--fs)); margin-top:2px; white-space:nowrap; color:var(--ink-faint);}
+  .tile.hero .t-name, .tile.hero .t-unit, .tile.hero .t-chg{color:#fff; opacity:.92;}
+  .up{color:var(--pos-ink) !important;} .down{color:var(--danger-ink) !important;}
+  .tile.hero .up, .tile.hero .down{opacity:1;}
+  :root:not([data-theme="dark"]) .tile.hero .up{color:#B8F0CC !important;}
+  :root:not([data-theme="dark"]) .tile.hero .down{color:#FFC2B8 !important;}
+  .tiles-note{font-size:calc(12px * var(--fs)); color:var(--ink-faint); margin-top:10px;}
+
+  .seg{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;}
+  .seg button{flex:1 1 0; min-width:0; padding:8px 4px; border-radius:var(--radius-sm); border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font-size:calc(13.5px * var(--fs)); white-space:nowrap;}
+  .seg button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
+  .seg.assets button{flex:0 0 auto; padding:7px 12px; border-radius:18px;}
+
+  .chart-wrap{position:relative; margin:4px -4px 0; user-select:none; touch-action:pan-y;}
+  #chart{display:block; width:100%; height:240px;}
+  @media (min-width:700px){ #chart{height:300px;} }
+  #chart text{font-size:11px; fill:var(--ink-faint);}
+  .tip{position:absolute; top:0; transform:translateX(-50%); background:var(--toast-bg); color:#fff; border-radius:8px; padding:4px 8px; font-size:calc(12.5px * var(--fs)); white-space:nowrap; pointer-events:none;}
+  .tip b{font-weight:600;}
+  .empty{padding:60px 0; text-align:center; color:var(--ink-faint); font-size:calc(14px * var(--fs));}
+  .cur-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0 0 8px;}
+  .cur-line .v{font-size:calc(22px * (1 + (var(--fs) - 1) * .5)); font-weight:600;}
+  .cur-line .u{color:var(--ink-faint); font-size:calc(13px * var(--fs));}
+  .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px;}
+  @media (min-width:560px){ .stats{grid-template-columns:repeat(4,1fr);} }
+  .stat{background:var(--bg); border:1px solid var(--pline); border-radius:var(--radius-sm); padding:8px 10px;}
+  .stat .l{font-size:calc(12px * var(--fs)); color:var(--ink-faint);}
+  .stat .v{font-size:calc(15px * var(--fs)); font-weight:600; margin-top:2px; white-space:nowrap;}
+  .stat .d{font-size:calc(11.5px * var(--fs)); color:var(--ink-faint); margin-top:1px; white-space:nowrap;}
+
+  .set-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:calc(14px * var(--fs));}
+  .set-row:last-child{border-bottom:none;}
+  .set-row .seg{margin:0; flex:0 1 auto;}
+  .set-row .seg button{flex:0 0 auto; padding:7px 10px;}
+  .btn{display:block; width:100%; padding:11px; border-radius:var(--radius-sm); border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font-size:calc(14.5px * var(--fs)); font-weight:500; margin-top:8px;}
+  .btn:active{opacity:.85;}
+  .about{font-size:calc(13.5px * var(--fs)); color:var(--ink-soft); line-height:1.6;}
+  .about .copy{margin-top:8px; font-size:calc(12px * var(--fs));}
+
+  #updBar{position:fixed; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:35; max-width:496px; margin:0 auto; background:var(--primary); color:#fff; border-radius:14px; padding:10px 10px 10px 16px; display:flex; align-items:center; gap:10px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:calc(14px * var(--fs));}
+  #updBar span{flex:1;}
+  #updBar button{border:none; border-radius:10px; padding:9px 14px; font-size:calc(14px * var(--fs)); font-weight:500; background:#fff; color:#3E4E6B;}
+  .toast{position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:var(--toast-bg); color:#fff; padding:9px 16px; border-radius:20px; font-size:calc(13px * var(--fs)); z-index:50; max-width:88vw; display:none;}
+  .toast.show{display:block;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button type="button" class="tb-btn" id="refreshBtn" aria-label="Обновить данные" title="Обновить данные"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <h1>Курсы</h1>
+  <div class="sub" id="sub">Загрузка…</div>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="home" class="on">Главная</button>
+    <button type="button" data-tab="chart">График</button>
+    <button type="button" data-tab="svc">Сервис</button>
+  </nav>
+</div>
+
+<main id="s-home" class="screen">
+  <section class="card">
+    <h2><span class="grow">Сейчас</span><button type="button" class="info-btn" data-info="infoHome" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+    <p class="card-info" id="infoHome" hidden></p>
+    <div class="stale-box" id="staleBox" hidden></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="tiles-note" id="tilesNote"></div>
+  </section>
+</main>
+
+<main id="s-chart" class="screen" hidden>
+  <section class="card">
+    <h2><span class="grow" id="chTitle">График</span><button type="button" class="info-btn" data-info="infoChart" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+    <p class="card-info" id="infoChart" hidden></p>
+    <div class="seg assets" id="segAsset"></div>
+    <div class="seg" id="segSrc"></div>
+    <div class="seg" id="segSide"></div>
+    <div class="seg" id="segPer"></div>
+    <div class="cur-line"><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
+    <div class="chart-wrap" id="chartWrap">
+      <svg id="chart" role="img" aria-label="График курса"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
+</main>
+
+<main id="s-svc" class="screen" hidden>
+  <section class="card">
+    <h2>Вид</h2>
+    <div class="set-row"><span>Тема</span><div class="seg" id="segTheme"></div></div>
+    <div class="set-row"><span>Шрифт</span><div class="seg" id="segFont"></div></div>
+  </section>
+  <section class="card">
+    <h2><span class="grow">Плитки</span><button type="button" class="info-btn" data-info="infoTiles" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+    <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка/продажа — и для крипты.</p>
+    <div class="set-row"><span>USD, EUR</span><div class="seg" id="segTileSrc"></div></div>
+    <div class="set-row"><span>Курс</span><div class="seg" id="segTileSide"></div></div>
+  </section>
+  <section class="card">
+    <h2>Данные</h2>
+    <div class="about" id="dataInfo"></div>
+    <button type="button" class="btn" id="svcRefresh">Обновить данные</button>
+  </section>
+  <section class="card">
+    <h2>О приложении</h2>
+    <div class="about" id="aboutBox"></div>
+    <button type="button" class="btn" id="checkUpdBtn">Проверить обновления</button>
+  </section>
+</main>
+
+<div id="updBar" hidden><span>Доступна новая версия</span><button type="button" id="updBtn">Обновить</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const APP_VERSION='1.0', APP_DATE='20.12.2026';
+const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
+const FIRST_YEAR=2026;                 // с этого года бот ведёт историю
+const CHECK_EVERY=30*60*1000;          // latest.json — не чаще раза в 30 минут
+const STALE_AFTER=24*3600*1000;        // старше суток — «Данные устарели»
+const LS='kursy-';
+const $=s=>document.querySelector(s);
+
+/* ---------- настройки ---------- */
+const DEF={theme:'auto',fs:1,tab:'home',asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
+const S=Object.assign({},DEF);
+try{Object.assign(S,JSON.parse(localStorage.getItem(LS+'settings')||'{}'));}catch(e){}
+const saveS=()=>{try{localStorage.setItem(LS+'settings',JSON.stringify(S));}catch(e){}};
+const lsGet=k=>{try{return localStorage.getItem(LS+k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,v);}catch(e){}};
+
+/* ---------- серии ---------- */
+const ASSETS=[
+  {k:'usd',name:'USD',color:'gold',src:true,side:true},
+  {k:'eur',name:'EUR',color:'blue',src:true,side:true},
+  {k:'gold',name:'Золото',color:'gold'},
+  {k:'silver',name:'Серебро',color:'silver'},
+  {k:'btc',name:'BTC',color:'blue',side:true},
+  {k:'eth',name:'ETH',color:'blue',side:true},
+  {k:'usdt',name:'USDT',color:'blue',side:true},
+];
+const SRC={card:'Карта',cash:'Касса',nbu:'НБУ'};
+const SIDE={buy:'Покупка',sell:'Продажа'};
+const PERIODS=[{k:'1',l:'1 д',days:1},{k:'7',l:'7 д',days:7},{k:'30',l:'30 д',days:30},{k:'90',l:'3 мес',days:92},{k:'365',l:'Год',days:366},{k:'all',l:'Всё',days:0}];
+const DIGITS={'btc-buy':0,'btc-sell':0,'usdt-buy':4,'usdt-sell':4};
+function seriesId(a,src,side){
+  if(a==='gold'||a==='silver')return a+'-nbu';
+  if(a==='usd'||a==='eur')return src==='nbu'?a+'-nbu':`${a}-${src}-${side}`;
+  return `${a}-${side}`;
+}
+const isDailyOnly=id=>id.endsWith('-nbu');   // НБУ — раз в день, только в daily/
+const unitLabel=u=>u==='USD'?'$':u;
+
+/* ---------- время: Киев ---------- */
+const TZ=(()=>{try{new Intl.DateTimeFormat('ru',{timeZone:'Europe/Kyiv'});return 'Europe/Kyiv';}catch(e){return 'Europe/Kiev';}})();
+const DTF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function kp(ms){const o={};for(const p of DTF.formatToParts(new Date(ms)))o[p.type]=p.value;return o;}
+const kyivDate=ms=>{const p=kp(ms);return `${p.year}-${p.month}-${p.day}`;};
+const fmtDT=ms=>{const p=kp(ms);return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`;};
+const fmtDM=ms=>{const p=kp(ms);return `${p.day}.${p.month} ${p.hour}:${p.minute}`;};
+const fmtD=s=>`${s.slice(8,10)}.${s.slice(5,7)}.${s.slice(0,4)}`;
+const dayMs=s=>Date.parse(s+'T12:00:00Z');
+const addDays=(s,n)=>new Date(dayMs(s)+n*864e5).toISOString().slice(0,10);
+
+/* ---------- числа ---------- */
+function fmtNum(v,d){
+  const s=Math.abs(v).toFixed(d).split('.');
+  s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'\u202F');
+  return (v<0?'−':'')+s.join(',');
+}
+const digitsOf=id=>DIGITS[id]??2;
+
+/* ---------- кэш файлов (IndexedDB) ---------- */
+let dbp=null;
+function db(){
+  if(!dbp)dbp=new Promise((res,rej)=>{const r=indexedDB.open('kursy',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('files');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+  return dbp;
+}
+async function idbGet(k){try{const d=await db();return await new Promise(r=>{const q=d.transaction('files').objectStore('files').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined);});}catch(e){return undefined;}}
+async function idbPut(k,v){try{const d=await db();await new Promise(r=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=r;t.onerror=r;});}catch(e){}}
+async function idbKeys(){try{const d=await db();return await new Promise(r=>{const q=d.transaction('files').objectStore('files').getAllKeys();q.onsuccess=()=>r(q.result);q.onerror=()=>r([]);});}catch(e){return [];}}
+async function idbDel(k){try{const d=await db();await new Promise(r=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=r;t.onerror=r;});}catch(e){}}
+
+let latest=null;        // содержимое latest.json
+let netFail=false;      // последняя попытка сети не удалась
+
+async function fetchJSON(path){
+  const r=await fetch(DATA_BASE+path,{cache:'no-store'});
+  if(r.status===404)return {missing:true};
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return {data:await r.json()};
+}
+// файл меняется, пока бот дописывает: сегодня/вчера (почасовые), текущий год (дневные)
+function isMutable(path){
+  if(!latest)return true;
+  const upd=Date.parse(latest.updated), today=kyivDate(upd);
+  let m=path.match(/^hourly\/(\d{4}-\d{2}-\d{2})\.json$/);
+  if(m)return m[1]>=addDays(today,-1);
+  m=path.match(/^daily\/(\d{4})\.json$/);
+  if(m)return +m[1]>=+kyivDate(upd-2*864e5).slice(0,4);
+  return true;
+}
+// из кэша; из сети — если нет в кэше или файл с тех пор мог измениться
+async function getFile(path,{cacheOnly=false}={}){
+  const c=await idbGet(path);
+  const ver=latest?latest.updated:'';
+  const fresh=c&&(!isMutable(path)||c.ver===ver);
+  if(cacheOnly||fresh)return c&&!c.missing?c.data:null;
+  try{
+    const r=await fetchJSON(path);netFail=false;
+    await idbPut(path,{ver,t:Date.now(),missing:!!r.missing,data:r.data||null});
+    return r.data||null;
+  }catch(e){netFail=true;return c&&!c.missing?c.data:null;}
+}
+async function purgeOld(){   // почасовые старше 40 дней больше не нужны
+  const lim=addDays(kyivDate(Date.now()),-40);
+  for(const k of await idbKeys()){const m=String(k).match(/^hourly\/(\d{4}-\d{2}-\d{2})/);if(m&&m[1]<lim)await idbDel(k);}
+}
+
+/* ---------- данные серий ---------- */
+const latestOf=id=>latest&&latest.series.find(s=>s.id===id);
+const metaOf=id=>{const s=latestOf(id);return s||{id,title:id,unit:''};};
+// точки [ms, value, label] для серии за период
+async function seriesPoints(id,per,opt){
+  if(!latest)return [];
+  const P=PERIODS.find(p=>p.k===per);
+  const last=latestOf(id);
+  const endMs=last?(last.time.length>10?Date.parse(last.time):dayMs(last.time)):Date.parse(latest.updated);
+  const useDaily=isDailyOnly(id)||per==='all'||P.days>30;
+  if(useDaily){
+    const endDay=last&&last.time.length===10?last.time:kyivDate(endMs);
+    const startDay=P.days?addDays(endDay,-P.days):`${FIRST_YEAR}-01-01`;
+    const y1=Math.max(FIRST_YEAR,+startDay.slice(0,4)),y2=+endDay.slice(0,4);
+    const years=[];for(let y=y1;y<=y2;y++)years.push(y);
+    const files=await Promise.all(years.map(y=>getFile(`daily/${y}.json`,opt)));
+    const out=[];
+    for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
+      for(const p of s.points)if(p[0]>=startDay&&p[0]<=endDay)out.push([dayMs(p[0]),p[4],fmtD(p[0]),true]);}
+    return out.sort((a,b)=>a[0]-b[0]);
+  }
+  const startMs=endMs-P.days*864e5;
+  const days=[];for(let d=kyivDate(startMs);d<=kyivDate(endMs);d=addDays(d,1))days.push(d);
+  const files=await pool(days.map(d=>()=>getFile(`hourly/${d}.json`,opt)),6);
+  const out=[];
+  for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
+    for(const p of s.points){const t=Date.parse(p[0]);if(t>=startMs-60000&&t<=endMs)out.push([t,p[1],fmtDM(t),false]);}}
+  return out.sort((a,b)=>a[0]-b[0]);
+}
+async function pool(tasks,n){const res=new Array(tasks.length);let i=0;
+  await Promise.all(Array.from({length:Math.min(n,tasks.length)},async()=>{while(i<tasks.length){const k=i++;res[k]=await tasks[k]();}}));return res;}
+
+// значение сутки назад: почасовая точка около t−24 ч (±3 ч), иначе закрытие предыдущего дня
+async function prevDayValue(id,opt){
+  const s=latestOf(id);if(!s)return null;
+  if(!isDailyOnly(id)){
+    const t=Date.parse(s.time),target=t-864e5;
+    const f=await getFile(`hourly/${kyivDate(target)}.json`,opt);
+    const ser=f&&f.series.find(x=>x.id===id);
+    if(ser){let best=null,bd=3*3600e3;
+      for(const p of ser.points){const d=Math.abs(Date.parse(p[0])-target);if(d<=bd){bd=d;best=p[1];}}
+      if(best!=null)return best;}
+  }
+  const day=s.time.slice(0,10);
+  for(const y of [+day.slice(0,4),+day.slice(0,4)-1]){
+    if(y<FIRST_YEAR)continue;
+    const f=await getFile(`daily/${y}.json`,opt);const ser=f&&f.series.find(x=>x.id===id);if(!ser)continue;
+    const prev=ser.points.filter(p=>p[0]<day);if(prev.length)return prev[prev.length-1][4];
+  }
+  return null;
+}
+function chgHTML(v,prev,d,short){
+  if(prev==null||!isFinite(prev)||prev===0)return '<span>—</span>';
+  const df=v-prev,pct=df/prev*100;
+  if(Math.abs(df)<0.5*10**-d&&Math.abs(pct)<0.005)return '<span>= 0 %</span>';
+  const cls=df>0?'up':'down',ar=df>0?'▲':'▼';
+  const pctS=fmtNum(Math.abs(pct),Math.abs(pct)<0.1?2:1)+' %';
+  return `<span class="${cls}">${ar}${short?'':fmtNum(Math.abs(df),d)+' · '}${pctS}</span>`;
+}
+
+/* ---------- проверка latest.json ---------- */
+let checking=false;
+async function loadLatestCached(){const c=await idbGet('latest.json');if(c&&c.data)latest=c.data;}
+async function checkLatest(force){
+  if(checking)return false;
+  const last=+lsGet('lastCheck')||0;
+  if(!force&&Date.now()-last<CHECK_EVERY)return false;
+  checking=true;$('#refreshBtn').disabled=true;
+  try{
+    const r=await fetchJSON('latest.json');netFail=false;lsSet('lastCheck',String(Date.now()));
+    if(r.data&&r.data.series){
+      const changed=!latest||latest.updated!==r.data.updated;
+      latest=r.data;await idbPut('latest.json',{ver:latest.updated,t:Date.now(),data:latest});
+      return changed||force;
+    }
+    return false;
+  }catch(e){netFail=true;if(force)toast('Нет связи — показаны сохранённые данные');return false;}
+  finally{checking=false;$('#refreshBtn').disabled=false;}
+}
+
+/* ---------- шапка и состояние данных ---------- */
+function updatedMs(){return latest?Date.parse(latest.updated):0;}
+function isStale(){return !latest||Date.now()-updatedMs()>STALE_AFTER;}
+function renderHead(){
+  const sub=$('#sub'),box=$('#staleBox');
+  if(!latest){sub.textContent=netFail?'Нет данных · нет связи':'Загрузка…';sub.classList.toggle('stale',netFail);
+    box.hidden=!netFail;box.textContent='Данных пока нет. Подключитесь к интернету и нажмите «Обновить».';}
+  else{
+    const t=fmtDT(updatedMs());
+    sub.textContent=isStale()?`Данные устарели · ${t}`:`Обновлено ${t}`;sub.classList.toggle('stale',isStale());
+    box.hidden=!isStale();box.textContent=`Данные устарели. Последнее обновление: ${t}`;
+  }
+  const lastCheck=+lsGet('lastCheck')||0;
+  $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки. Нажмите плитку, чтобы открыть график.`;
+  $('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
+}
+
+/* ---------- главная ---------- */
+let homeGen=0;
+async function renderHome(opt){
+  const g=++homeGen;
+  renderHead();
+  const el=$('#tiles');
+  if(!latest){el.innerHTML='';$('#tilesNote').textContent='';return;}
+  const html=[];
+  for(const a of ASSETS){
+    const id=seriesId(a.k,a.src?S.tileSrc:null,S.tileSide);
+    const s=latestOf(id);
+    const d=digitsOf(id);
+    const prev=s?await prevDayValue(id,opt):null;
+    if(g!==homeGen)return;
+    const cls=['tile','c-'+a.color];if(a.k==='usd')cls.push('hero');
+    html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
+      <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
+      <div class="t-val">${s?fmtNum(s.value,d):'—'}</div>
+      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div></button>`);
+  }
+  el.innerHTML=html.join('');
+  $('#tilesNote').textContent=`USD, EUR: ${SRC[S.tileSrc].toLowerCase()}${S.tileSrc==='nbu'?'':' · '+SIDE[S.tileSide].toLowerCase()}`;
+}
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
+  const a=ASSETS.find(x=>x.k===b.dataset.asset);S.asset=a.k;
+  if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide;saveS();showTab('chart');});
+
+/* ---------- график ---------- */
+let chartGen=0,CH=null;
+function segHTML(el,items,cur,attr){el.innerHTML=items.map(([k,l])=>`<button type="button" data-${attr}="${k}" class="${k===cur?'on':''}">${l}</button>`).join('');}
+function renderChartControls(){
+  const a=ASSETS.find(x=>x.k===S.asset)||ASSETS[0];
+  segHTML($('#segAsset'),ASSETS.map(x=>[x.k,x.name]),a.k,'v');
+  $('#segSrc').hidden=!a.src;if(a.src)segHTML($('#segSrc'),Object.entries(SRC),S.src,'v');
+  const sideOn=a.side&&!(a.src&&S.src==='nbu');
+  $('#segSide').hidden=!sideOn;if(sideOn)segHTML($('#segSide'),Object.entries(SIDE),S.side,'v');
+  segHTML($('#segPer'),PERIODS.map(p=>[p.k,p.l]),S.per,'v');
+}
+$('#segAsset').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.asset=b.dataset.v;saveS();renderChart();});
+$('#segSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.src=b.dataset.v;saveS();renderChart();});
+$('#segSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.side=b.dataset.v;saveS();renderChart();});
+$('#segPer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.per=b.dataset.v;saveS();renderChart();});
+
+async function renderChart(opt){
+  const g=++chartGen;
+  renderHead();renderChartControls();
+  const a=ASSETS.find(x=>x.k===S.asset)||ASSETS[0];
+  const id=seriesId(a.k,S.src,S.side);
+  const m=metaOf(id),d=digitsOf(id);
+  $('#chTitle').textContent=m.title||a.name;
+  const s=latestOf(id);
+  $('#chVal').textContent=s?fmtNum(s.value,d):'—';
+  $('#chUnit').textContent=s?unitLabel(s.unit):'';
+  $('#chChg').innerHTML='';
+  const P=PERIODS.find(p=>p.k===S.per);
+  const useDaily=isDailyOnly(id)||P.k==='all'||P.days>30;
+  $('#infoChart').innerHTML=`${useDaily?'По дням (курс закрытия дня).':'По часам.'} Почасовые данные хранятся 30 дней, для более длинных периодов — дневные. Наведите или нажмите на линию — значение и дата.<br>Источник: ${m.source||'—'}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
+  const pts=await seriesPoints(id,S.per,opt);
+  if(g!==chartGen)return;
+  CH={id,pts,d,unit:s?unitLabel(s.unit):''};
+  drawChart();
+  // изменение за период и статистика
+  const st=$('#stats');
+  if(pts.length<1){st.innerHTML='';return;}
+  const vals=pts.map(p=>p[1]);
+  let mi=0,ma=0;vals.forEach((v,i)=>{if(v<vals[mi])mi=i;if(v>vals[ma])ma=i;});
+  const avg=vals.reduce((x,y)=>x+y,0)/vals.length;
+  const first=vals[0],lastV=vals[vals.length-1];
+  $('#chChg').innerHTML=pts.length>1?chgHTML(lastV,first,d):'';
+  st.innerHTML=[
+    ['Мин',fmtNum(vals[mi],d),pts[mi][2]],['Макс',fmtNum(vals[ma],d),pts[ma][2]],
+    ['Среднее',fmtNum(avg,d),`${pts.length} ${plural(pts.length,'точка','точки','точек')}`],
+    ['Изменение',pts.length>1?chgHTML(lastV,first,d):'—',pts.length>1?`с ${pts[0][2]}`:''],
+  ].map(([l,v,dd])=>`<div class="stat" data-stat="${l}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${dd}</div></div>`).join('');
+}
+function plural(n,a,b,c){const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c;}
+
+const SVGNS='http://www.w3.org/2000/svg';
+let geo=null;
+function drawChart(){
+  const svg=$('#chart');$('#tip').hidden=true;
+  const W=svg.clientWidth||600,H=svg.clientHeight||240;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!CH||!CH.pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:14px">${latest?'Нет данных за период':(netFail?'Нет данных и нет связи':'Загрузка…')}</text>`;svg.dataset.n='0';geo=null;return;}
+  const pts=CH.pts,d=CH.d;
+  let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));
+  if(hi-lo<1e-12){const pad=Math.abs(hi)*0.002||1;lo-=pad;hi+=pad;}
+  const padv=(hi-lo)*0.08;lo-=padv;hi+=padv;
+  const labW=Math.max(...[0,1,2,3].map(i=>fmtNum(lo+(hi-lo)*i/3,d).length))*6.6;
+  const L=labW+10,R=W-8,T=26,B=H-22;
+  const t0=pts[0][0],t1=pts[pts.length-1][0];
+  const X=t=>t1===t0?(L+R)/2:L+(t-t0)/(t1-t0)*(R-L);
+  const Y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  let h='';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);
+    h+=`<line x1="${L-4}" x2="${R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-width="1"/>`;
+    h+=`<text x="${L-8}" y="${(y+4).toFixed(1)}" text-anchor="end">${fmtNum(v,d)}</text>`;}
+  // подписи дат по оси X
+  const nl=Math.max(2,Math.min(5,Math.floor((R-L)/85)));
+  const daily=pts[0][3];
+  for(let i=0;i<nl;i++){const t=t0+(t1-t0)*i/(nl-1);const x=X(t);
+    let lab;if(daily){const s=new Date(t).toISOString().slice(0,10);lab=(t1-t0>300*864e5)?`${s.slice(5,7)}.${s.slice(2,4)}`:`${s.slice(8,10)}.${s.slice(5,7)}`;}
+    else{const p=kp(t);lab=(t1-t0<=1.5*864e5)?`${p.hour}:${p.minute}`:`${p.day}.${p.month}`;}
+    h+=`<text x="${x.toFixed(1)}" y="${H-5}" text-anchor="${i===0?'start':i===nl-1?'end':'middle'}">${lab}</text>`;}
+  const path=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  h+=`<path d="${path}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(pts.length===1)h+=`<circle cx="${X(t0)}" cy="${Y(pts[0][1])}" r="4" fill="var(--line)"/>`;
+  h+=`<line id="hx" y1="${T-4}" y2="${B}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
+  h+=`<circle id="hd" r="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="2" visibility="hidden"/>`;
+  svg.innerHTML=h;svg.dataset.n=String(pts.length);
+  geo={X,Y,W};
+}
+function pointAt(clientX){
+  if(!geo||!CH||!CH.pts.length)return -1;
+  const svg=$('#chart'),r=svg.getBoundingClientRect();
+  const x=(clientX-r.left)/r.width*geo.W;
+  let bi=0,bd=Infinity;CH.pts.forEach((p,i)=>{const dd=Math.abs(geo.X(p[0])-x);if(dd<bd){bd=dd;bi=i;}});
+  return bi;
+}
+function showTip(i){
+  if(i<0)return;
+  const p=CH.pts[i],x=geo.X(p[0]),y=geo.Y(p[1]);
+  const hx=$('#hx'),hd=$('#hd');
+  hx.setAttribute('x1',x);hx.setAttribute('x2',x);hx.setAttribute('visibility','visible');
+  hd.setAttribute('cx',x);hd.setAttribute('cy',y);hd.setAttribute('visibility','visible');
+  const tip=$('#tip');tip.innerHTML=`<b>${fmtNum(p[1],CH.d)}</b> · ${p[2]}`;tip.hidden=false;
+  const r=$('#chart').getBoundingClientRect(),px=x/geo.W*r.width;
+  const w=tip.offsetWidth;tip.style.left=Math.max(w/2+2,Math.min(r.width-w/2-2,px))+'px';
+}
+function hideTip(){$('#tip').hidden=true;const hx=$('#hx'),hd=$('#hd');if(hx)hx.setAttribute('visibility','hidden');if(hd)hd.setAttribute('visibility','hidden');}
+const cw=$('#chartWrap');
+cw.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)showTip(pointAt(e.clientX));});
+cw.addEventListener('pointerdown',e=>showTip(pointAt(e.clientX)));
+cw.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip();});
+let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$('#s-chart').hidden)drawChart();},120);});
+
+/* ---------- сервис ---------- */
+function applyView(){
+  const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  document.documentElement.style.setProperty('--fs',S.fs);
+  document.querySelector('meta[name=theme-color]').content=dark?'#2A3750':'#3E4E6B';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{applyView();if(!$('#s-chart').hidden)drawChart();});
+function renderSvc(){
+  renderHead();
+  segHTML($('#segTheme'),[['auto','Авто'],['light','Светлая'],['dark','Тёмная']],S.theme,'v');
+  segHTML($('#segFont'),[['0.9','А−'],['1','А'],['1.1','А+'],['1.2','А++']],String(S.fs),'v');
+  segHTML($('#segTileSrc'),Object.entries(SRC),S.tileSrc,'v');
+  segHTML($('#segTileSide'),Object.entries(SIDE),S.tileSide,'v');
+  $('#aboutBox').innerHTML=`Динамика курсов валют, металлов и криптовалют. Данные собирает бот «Мониторинг».<br>Версия ${APP_VERSION} от ${APP_DATE}<div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
+}
+$('#segTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.v;saveS();applyView();renderSvc();});
+$('#segFont').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fs=+b.dataset.v;saveS();applyView();renderSvc();});
+$('#segTileSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tileSrc=b.dataset.v;saveS();renderSvc();});
+$('#segTileSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tileSide=b.dataset.v;saveS();renderSvc();});
+document.addEventListener('click',e=>{const b=e.target.closest('.info-btn');if(!b)return;
+  const p=document.getElementById(b.dataset.info);p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));});
+
+/* ---------- вкладки ---------- */
+function render(opt){const t=S.tab;if(t==='home')return renderHome(opt);if(t==='chart')return renderChart(opt);renderSvc();}
+function showTab(t){
+  S.tab=t;saveS();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  for(const k of ['home','chart','svc'])$('#s-'+k).hidden=k!==t;
+  scrollTo(0,0);
+  return render();
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);});
+
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ---------- обновление данных ---------- */
+async function refresh(force,silent){
+  const changed=await checkLatest(force);
+  if(changed)await render();else renderHead();
+  if(force&&!silent&&!netFail)toast(changed?'Данные обновлены':'Новых данных нет');
+}
+$('#refreshBtn').onclick=()=>refresh(true);
+$('#svcRefresh').onclick=()=>refresh(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false);});
+
+/* ---------- запуск ---------- */
+applyView();
+(async()=>{
+  await loadLatestCached();
+  showTab(['home','chart','svc'].includes(S.tab)?S.tab:'home');   // сразу из кэша
+  await refresh(!latest,true);
+  purgeOld();
+})();
+
+/* ---------- обновление приложения ---------- */
+let swReg=null;
+const showUpd=()=>{$('#updBar').hidden=false;};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloading)return;reloading=true;location.reload();});
+  navigator.serviceWorker.register('sw.js').then(reg=>{swReg=reg;
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpd();
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;
+      w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpd();});});
+  }).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&swReg)swReg.update().catch(()=>{});});
+}
+async function checkUpdate(){
+  if(!swReg){toast('Обновления доступны только в установленной версии');return;}
+  if(swReg.waiting){showUpd();return;}
+  toast('Проверка…');try{await swReg.update();}catch(e){toast('Нет связи с сервером');return;}
+  setTimeout(()=>{if(swReg.waiting||swReg.installing)showUpd();else toast(`Установлена последняя версия (${APP_VERSION})`);},1500);
+}
+$('#checkUpdBtn').onclick=checkUpdate;
+$('#updBtn').onclick=()=>{const w=swReg&&swReg.waiting;if(w)w.postMessage('SKIP_WAITING');else location.reload();};
+</script>
+</body>
+</html>

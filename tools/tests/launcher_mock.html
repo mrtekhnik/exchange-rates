@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Имитация лаунчера (для автотестов)</title>
+<style>body{margin:0}#tiles button{font-size:20px;margin:20px}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+<div id="tiles"><button id="tile">Курсы</button></div><div id="host"></div>
+<script>
+// как лаунчер «Мои приложения»: открытие приложения — запись в истории, «Назад» с неё — к плиткам
+const tiles=document.getElementById('tiles'),host=document.getElementById('host');
+document.getElementById('tile').onclick=()=>{history.pushState({app:1},'');tiles.hidden=true;host.innerHTML='<iframe id="fr" src="../../index.html"></iframe>';};
+addEventListener('popstate',e=>{if(!(e.state&&e.state.app)){host.innerHTML='';tiles.hidden=false;}});
+</script>

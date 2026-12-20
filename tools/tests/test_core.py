@@ -1,0 +1,303 @@
+"""Автотесты «Курсы» (Playwright, Chromium).
+Запуск всех:  python3 tools/tests/run_all.py
+Поднимают локальный сервер приложения (порт 8780); данные бота подменяются (mockdata.py)."""
+import os, sys, re, json, time, socket, subprocess
+from datetime import datetime, timedelta
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+import mockdata
+
+PORT = 8780
+APP = f'http://localhost:{PORT}/index.html'
+LAUNCHER = f'http://localhost:{PORT}/tools/tests/launcher_mock.html'
+DATA = 'https://raw.githubusercontent.com/mrtekhnik/rates/main/'
+SHOTS = os.path.join(HERE, 'shots')
+
+results = []
+def check(name, cond, info=''):
+    results.append(bool(cond))
+    print(('  ✓ ' if cond else '  ✗ ') + name + ('' if cond else f'  [{info}]'))
+
+class Data:
+    """Подмена raw.githubusercontent.com: файлы из mockdata + счётчик запросов, режим «нет сети»."""
+    def __init__(self, files):
+        self.files, self.hits, self.down = files, {}, False
+    def handler(self, route):
+        path = route.request.url.split(DATA, 1)[1].split('?')[0]
+        self.hits[path] = self.hits.get(path, 0) + 1
+        if self.down:
+            return route.abort('internetdisconnected')
+        if path in self.files:
+            return route.fulfill(status=200, body=self.files[path], headers={'Content-Type': 'application/json',
+                                                                              'Access-Control-Allow-Origin': '*'})
+        return route.fulfill(status=404, body='404: Not Found', headers={'Access-Control-Allow-Origin': '*'})
+    def attach(self, ctx):
+        ctx.route(DATA + '**', self.handler)
+
+def server():
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        if s.connect_ex(('127.0.0.1', PORT)) == 0:
+            return None
+    p = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.8)
+    return p
+
+def fmt(v, d):
+    s = f'{abs(v):,.{d}f}'.replace(',', '\u202f').replace('.', ',')
+    return ('−' if v < 0 else '') + s
+
+def new_ctx(b, data, mobile=False, sw='block'):
+    kw = dict(viewport={'width': 393, 'height': 851}, device_scale_factor=2.75, is_mobile=True, has_touch=True) \
+        if mobile else dict(viewport={'width': 1280, 'height': 860})
+    ctx = b.new_context(service_workers=sw, locale='ru-RU', timezone_id='Europe/Kyiv', **kw)
+    data.attach(ctx)
+    return ctx
+
+def errors_of(page):
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_INTERNET' not in m.text and errs.append(m.text))
+    return errs
+
+def wait_tiles(page):
+    page.wait_for_function("document.querySelectorAll('#tiles .tile').length===7 && !document.querySelector('#tiles .t-val').textContent.includes('—')", timeout=10000)
+
+def main():
+    os.makedirs(SHOTS, exist_ok=True)
+    srv = server()
+    files = mockdata.build()
+    latest = json.loads(files['latest.json'])
+    L = {s['id']: s for s in latest['series']}
+    try:
+        with sync_playwright() as pw:
+            b = pw.chromium.launch()
+
+            print('\n— Главная (ПК)')
+            data = Data(files)
+            ctx = new_ctx(b, data)
+            page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page)
+            check('название в шапке', page.inner_text('.topbar h1') == 'Курсы')
+            check('7 плиток', page.locator('#tiles .tile').count() == 7)
+            names = page.locator('#tiles .t-name span:first-child').all_inner_texts()
+            check('плитки по порядку', names == ['USD', 'EUR', 'Золото', 'Серебро', 'BTC', 'ETH', 'USDT'], names)
+            usd = page.locator('#tiles .tile').first
+            check('USD — главная плитка с заливкой', 'hero' in usd.get_attribute('class'))
+            check('USD = карта, продажа', usd.locator('.t-val').inner_text() == fmt(L['usd-card-sell']['value'], 2),
+                  usd.locator('.t-val').inner_text())
+            check('BTC без копеек', page.locator('#tiles .tile').nth(4).locator('.t-val').inner_text() == fmt(L['btc-sell']['value'], 0))
+            check('USDT 4 знака', page.locator('#tiles .tile').nth(6).locator('.t-val').inner_text() == fmt(L['usdt-sell']['value'], 4))
+            chg = usd.locator('.t-chg').inner_text()
+            check('изменение за сутки ▲/▼ и %', re.search(r'[▲▼=].*%', chg), chg)
+            # ожидаемое изменение USD: точка сутки назад
+            pts = []
+            for k, v in files.items():
+                if k.startswith('hourly/'):
+                    for s in json.loads(v)['series']:
+                        if s['id'] == 'usd-card-sell': pts += s['points']
+            t_last = datetime.fromisoformat(L['usd-card-sell']['time'])
+            prev = min(pts, key=lambda p: abs((datetime.fromisoformat(p[0]) - (t_last - timedelta(days=1))).total_seconds()))[1]
+            exp_abs = fmt(abs(L['usd-card-sell']['value'] - prev), 2)
+            check('изменение USD посчитано верно', exp_abs in chg, f'{chg} ждали {exp_abs}')
+            gold = page.locator('#tiles .tile').nth(2)
+            check('полоска золота', 'c-gold' in gold.get_attribute('class') and 'c-silver' in page.locator('#tiles .tile').nth(3).get_attribute('class'))
+            check('шапка: «Обновлено»', page.inner_text('#sub').startswith('Обновлено'), page.inner_text('#sub'))
+            check('метки «устарели» нет', page.locator('#staleBox').is_hidden())
+            page.click('.info-btn[data-info=infoHome]')
+            check('в «i» время обновления', 'Данные обновлены' in page.inner_text('#infoHome') and re.search(r'\d\d\.\d\d\.\d{4} \d\d:\d\d', page.inner_text('#infoHome')))
+            page.screenshot(path=os.path.join(SHOTS, 'pc_home.png'))
+
+            print('\n— График')
+            page.locator('#tiles .tile').nth(1).click()
+            page.wait_for_function("+document.querySelector('#chart').dataset.n>0")
+            check('плитка открывает график', page.locator('#s-chart').is_visible() and page.text_content('#chTitle') == 'EUR по карте, продажа', page.text_content('#chTitle'))
+            def per(k):
+                page.click(f'#segPer button[data-v="{k}"]')
+                page.wait_for_function(f"document.querySelector('#segPer .on').dataset.v==='{k}' && +document.querySelector('#chart').dataset.n>0")
+                page.wait_for_timeout(250)
+                return int(page.get_attribute('#chart', 'data-n'))
+            n1 = per('1'); check('1 день — почасовые (~25 точек)', 23 <= n1 <= 26, n1)
+            n7 = per('7'); check('7 дней — почасовые (~169)', 165 <= n7 <= 170, n7)
+            n30 = per('30'); check('30 дней — почасовые (~721)', 700 <= n30 <= 722, n30)
+            # статистика за 30 дней
+            ep = []
+            for k, v in files.items():
+                if k.startswith('hourly/'):
+                    for s in json.loads(v)['series']:
+                        if s['id'] == 'eur-card-sell': ep += s['points']
+            t_end = datetime.fromisoformat(L['eur-card-sell']['time'])
+            vals = [p[1] for p in sorted(ep) if t_end - timedelta(days=30) - timedelta(minutes=1) <= datetime.fromisoformat(p[0]) <= t_end]
+            st = lambda n: page.locator(f'.stat[data-stat="{n}"] .v').inner_text()
+            check('мин за 30 дней', st('Мин') == fmt(min(vals), 2), (st('Мин'), fmt(min(vals), 2)))
+            check('макс за 30 дней', st('Макс') == fmt(max(vals), 2), (st('Макс'), fmt(max(vals), 2)))
+            check('среднее за 30 дней', st('Среднее') == fmt(sum(vals) / len(vals), 2), (st('Среднее'), fmt(sum(vals) / len(vals), 2)))
+            check('изменение за период', '%' in st('Изменение'))
+            n90 = per('90'); check('3 месяца — дневные (~93)', 90 <= n90 <= 94, n90)
+            ny = per('365'); check('год — дневные', 300 <= ny <= 367, ny)
+            na = per('all'); check('всё — дневные', na >= ny, (na, ny))
+            daily_hits = data.hits.get(f'daily/{datetime.now().year}.json', 0)
+            check('дневной файл скачан один раз', daily_hits == 1, daily_hits)
+            per('7')
+            # наведение
+            box = page.locator('#chart').bounding_box()
+            page.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.5)
+            check('наведение: значение и дата', page.locator('#tip').is_visible() and re.search(r'\d+,\d\d · \d\d\.\d\d \d\d:\d\d', page.inner_text('#tip')), page.inner_text('#tip'))
+            page.screenshot(path=os.path.join(SHOTS, 'pc_chart.png'))
+            page.mouse.move(5, 5)
+            check('уход мыши прячет подсказку', page.locator('#tip').is_hidden())
+            # переключатели
+            page.click('#segSrc button[data-v="cash"]'); page.wait_for_timeout(300)
+            check('касса', page.text_content('#chTitle') == 'EUR в кассе, продажа')
+            page.click('#segSide button[data-v="buy"]'); page.wait_for_timeout(300)
+            check('покупка', page.text_content('#chTitle') == 'EUR в кассе, покупка')
+            page.click('#segSrc button[data-v="nbu"]'); page.wait_for_timeout(400)
+            check('НБУ: без покупки/продажи', page.text_content('#chTitle') == 'EUR, НБУ' and page.locator('#segSide').is_hidden())
+            n_nbu = int(page.get_attribute('#chart', 'data-n'))
+            check('НБУ за 7 дней — по дням', 7 <= n_nbu <= 8, n_nbu)
+            page.click('#segAsset button[data-v="gold"]'); page.wait_for_timeout(300)
+            check('золото: без переключателей', page.locator('#segSrc').is_hidden() and page.locator('#segSide').is_hidden() and page.text_content('#chTitle') == 'Золото, НБУ')
+            page.click('#segAsset button[data-v="btc"]'); page.wait_for_timeout(300)
+            check('BTC: покупка/продажа', page.locator('#segSide').is_visible() and page.locator('#segSrc').is_hidden())
+            page.click('.info-btn[data-info=infoChart]')
+            ic = page.inner_text('#infoChart')
+            check('биржа не названа', 'Kraken' not in page.content() and 'kraken' not in page.content().lower())
+            check('в «i» графика — время обновления', 'Обновлено' in ic)
+
+            print('\n— Сервис')
+            page.click('#tabs button[data-tab=svc]')
+            about = page.inner_text('#aboutBox')
+            check('«Версия x.y от дд.мм.гггг»', re.search(r'Версия \d+\.\d+ от \d\d\.\d\d\.\d{4}', about), about)
+            last = page.evaluate("document.querySelector('#aboutBox').lastElementChild.textContent")
+            check('авторство последней строкой', last == '© 2026 Сергей Добычин. Все права защищены.', last)
+            check('кнопка «Проверить обновления»', page.locator('#checkUpdBtn').inner_text() == 'Проверить обновления')
+            page.click('#segTheme button[data-v=dark]')
+            check('тёмная тема', page.evaluate("document.documentElement.dataset.theme") == 'dark')
+            page.click('#segFont button[data-v="1.2"]')
+            check('размер шрифта', page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()") == '1.2')
+            page.click('#segTileSrc button[data-v=cash]')
+            page.click('#tabs button[data-tab=home]'); wait_tiles(page)
+            page.wait_for_function("document.querySelector('#tiles .tile').dataset.sid==='usd-cash-sell'")
+            check('плитки по настройке: касса', page.locator('#tiles .tile').first.locator('.t-val').inner_text() == fmt(L['usd-cash-sell']['value'], 2))
+            page.screenshot(path=os.path.join(SHOTS, 'pc_home_dark.png'))
+            check('нет ошибок JS', not errs, errs)
+
+            print('\n— Повторный запуск (кэш и редкая проверка)')
+            before = dict(data.hits)
+            page.reload(); wait_tiles(page)
+            page.wait_for_timeout(800)
+            check('latest.json не запрашивается чаще раза в 30 мин', data.hits.get('latest.json') == before.get('latest.json'), (before.get('latest.json'), data.hits.get('latest.json')))
+            check('настройки сохранились', page.evaluate("document.documentElement.dataset.theme") == 'dark')
+            page.click('#tabs button[data-tab=chart]')
+            page.click('#segPer button[data-v="30"]'); page.wait_for_timeout(800)
+            old = [k for k in data.hits if k.startswith('hourly/') and k < 'hourly/' + (datetime.now() - timedelta(days=2)).date().isoformat()]
+            check('старые почасовые не перекачиваются', all(data.hits[k] == 1 for k in old), {k: data.hits[k] for k in old if data.hits[k] != 1})
+            page.click('#refreshBtn'); page.wait_for_timeout(800)
+            check('кнопка «Обновить» проверяет сразу', data.hits.get('latest.json') == before.get('latest.json', 0) + 1)
+
+            print('\n— Нет сети')
+            data.down = True
+            page.evaluate("localStorage.removeItem('kursy-lastCheck')")
+            page.reload(); page.click('#tabs button[data-tab=home]'); wait_tiles(page)
+            page.wait_for_timeout(600)
+            check('при ошибке сети — данные из кэша', page.locator('#tiles .tile').count() == 7)
+            page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(600)
+            check('график из кэша без сети', int(page.get_attribute('#chart', 'data-n')) > 0)
+            page.click('#refreshBtn'); page.wait_for_timeout(500)
+            check('сообщение «нет связи»', 'Нет связи' in page.inner_text('#toast'), page.inner_text('#toast'))
+            ctx.close()
+
+            print('\n— Данные устарели')
+            d2 = Data(mockdata.build(updated_shift_h=50))
+            ctx = new_ctx(b, d2); page = ctx.new_page()
+            page.goto(APP); wait_tiles(page)
+            check('метка «Данные устарели»', page.locator('#staleBox').is_visible() and 'Данные устарели' in page.inner_text('#staleBox'))
+            check('в шапке — «устарели» и время', page.inner_text('#sub').startswith('Данные устарели'))
+            ctx.close()
+
+            print('\n— Первый запуск без сети')
+            d3 = Data(files); d3.down = True
+            ctx = new_ctx(b, d3); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); page.wait_for_timeout(1200)
+            check('понятное сообщение, приложение не сломано', 'Данных пока нет' in page.inner_text('#staleBox') and page.inner_text('.topbar h1') == 'Курсы')
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
+            print('\n— Телефон')
+            data = Data(files)
+            ctx = new_ctx(b, data, mobile=True); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page)
+            ow = lambda: page.evaluate("document.documentElement.scrollWidth>innerWidth+1")
+            check('главная без горизонтальной прокрутки', not ow())
+            page.screenshot(path=os.path.join(SHOTS, 'phone_home.png'))
+            page.locator('#tiles .tile').first.tap()
+            page.wait_for_function("+document.querySelector('#chart').dataset.n>0")
+            check('график без горизонтальной прокрутки', not ow())
+            box = page.locator('#chart').bounding_box()
+            page.touchscreen.tap(box['x'] + box['width'] * 0.7, box['y'] + box['height'] * 0.5)
+            check('касание: значение и дата', page.locator('#tip').is_visible())
+            page.screenshot(path=os.path.join(SHOTS, 'phone_chart.png'), full_page=True)
+            page.click('#tabs button[data-tab=svc]')
+            check('сервис без горизонтальной прокрутки', not ow())
+            page.screenshot(path=os.path.join(SHOTS, 'phone_svc.png'), full_page=True)
+            page.click('#segTheme button[data-v=dark]'); page.click('#segFont button[data-v="1.2"]')
+            page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(400)
+            check('крупный шрифт без прокрутки вбок', not ow())
+            page.screenshot(path=os.path.join(SHOTS, 'phone_chart_dark.png'), full_page=True)
+            page.click('#tabs button[data-tab=home]'); wait_tiles(page)
+            check('крупный шрифт: главная без прокрутки вбок', not ow())
+            page.screenshot(path=os.path.join(SHOTS, 'phone_home_dark.png'))
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
+            print('\n— Офлайн-запуск (сервис-воркер)')
+            data = Data(files)
+            ctx = new_ctx(b, data, sw='allow'); page = ctx.new_page()
+            page.goto(APP); wait_tiles(page)
+            page.evaluate("navigator.serviceWorker.ready")
+            page.reload(); wait_tiles(page)
+            check('сервис-воркер управляет страницей', page.evaluate("!!navigator.serviceWorker.controller"))
+            keys = page.evaluate("caches.keys()")
+            check('кэш со своим префиксом', keys and all(k.startswith('kursy-') for k in keys), keys)
+            data.down = True; ctx.set_offline(True)
+            page.reload(); wait_tiles(page)
+            check('без сети открывается с данными', page.inner_text('.topbar h1') == 'Курсы' and page.locator('#tiles .tile').count() == 7)
+            ctx.set_offline(False)
+            ctx.close()
+
+            print('\n— В лаунчере (iframe)')
+            data = Data(files)
+            ctx = new_ctx(b, data, mobile=True); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(LAUNCHER); page.click('#tile')
+            fr = page.frame_locator('#fr')
+            fr.locator('#tiles .tile').nth(6).wait_for(timeout=10000)
+            fr.locator('#tiles .tile').nth(1).click()
+            check('в iframe работает график', fr.locator('#s-chart').is_visible())
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+            b.close()
+
+        print('\n— Файлы')
+        src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+        av = re.search(r"APP_VERSION='([\d.]+)'", src).group(1)
+        ad = re.search(r"APP_DATE='([\d.]+)'", src).group(1)
+        swv = re.search(r"const VERSION='([\d.]+)'", sw).group(1)
+        check('VERSION в sw.js = APP_VERSION', av == swv, (av, swv))
+        rm = open(os.path.join(ROOT, 'ROADMAP.md'), encoding='utf-8').read()
+        check('ROADMAP обновлён под версию', f'Обновлено: {ad} · версия {av}' in rm)
+        lic = open(os.path.join(ROOT, 'LICENSE'), encoding='utf-8').read()
+        check('LICENSE RU+EN', 'Все права защищены' in lic and 'All rights reserved' in lic)
+        check('sw удаляет только свои кэши', "k.startsWith('kursy-')" in sw and 'skipWaiting()' in sw and "e.data === 'SKIP_WAITING'" in sw)
+    finally:
+        if srv: srv.terminate()
+    return all(results)
+
+if __name__ == '__main__':
+    ok = main()
+    print('\nИТОГ:', f'всё прошло ({len(results)})' if ok else f'есть ошибки: {results.count(False)} из {len(results)}')
+    sys.exit(0 if ok else 1)
