@@ -185,7 +185,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.5', APP_DATE='21.12.2026';
+const APP_VERSION='1.6', APP_DATE='21.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2015;                 // daily/ГОД.json — с 2015 года (нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -235,6 +235,10 @@ const fmtDT=ms=>{const p=kp(ms);return `${p.day}.${p.month}.${p.year} ${p.hour}:
 const fmtDM=ms=>{const p=kp(ms);return `${p.day}.${p.month} ${p.hour}:${p.minute}`;};
 const fmtD=s=>`${s.slice(8,10)}.${s.slice(5,7)}.${s.slice(0,4)}`;
 const dayMs=s=>Date.parse(s+'T12:00:00Z');
+// дневная точка (close) на графике — в 16:00 по Киеву этого дня (зимой UTC+2, летом UTC+3)
+const DAY_PT_HOUR=16;
+function dayPt(s){let t=Date.parse(`${s}T${String(DAY_PT_HOUR).padStart(2,'0')}:00:00+02:00`);
+  if(+kp(t).hour!==DAY_PT_HOUR)t-=3600e3;return t;}
 const addDays=(s,n)=>new Date(dayMs(s)+n*864e5).toISOString().slice(0,10);
 
 /* ---------- числа ---------- */
@@ -317,7 +321,7 @@ async function seriesPoints(id,per,opt){
     const files=await pool(years.map(y=>()=>getFile(`daily/${y}.json`,opt)),6);
     const out=[];
     for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
-      for(const p of s.points)if(p[0]>=startDay&&p[0]<=endDay)out.push([dayMs(p[0]),p[4],fmtD(p[0]),true]);}
+      for(const p of s.points)if(p[0]>=startDay&&p[0]<=endDay)out.push([dayPt(p[0]),p[4],fmtD(p[0]),true]);}
     out.sort((a,b)=>a[0]-b[0]);
     // ось X — весь выбранный период (для «Всё» — по данным)
     if(P.days)out.range=[dayMs(startDay),dayMs(endDay)];
@@ -338,7 +342,7 @@ async function seriesPoints(id,per,opt){
     const want=new Set(noHourly),seen=new Set();
     for(const f of dfiles){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
       for(const p of s.points)if(want.has(p[0])&&!seen.has(p[0])){seen.add(p[0]);
-        const t=Math.min(endMs,Math.max(startMs,dayMs(p[0])));out.push([t,p[4],fmtD(p[0]),true]);}}
+        const t=Math.min(endMs,Math.max(startMs,dayPt(p[0])));out.push([t,p[4],fmtD(p[0]),true]);}}
   }
   out.sort((a,b)=>a[0]-b[0]);
   out.range=[startMs,endMs];

@@ -248,6 +248,9 @@ def main():
             import json as _j
             y = datetime.now().year
             full = mockdata.build()
+            fl = _j.loads(full['latest.json'])   # запись бота — 2 минуты назад (не зависит от времени запуска тестов)
+            fl['updated'] = (datetime.now(mockdata.KYIV) - timedelta(minutes=2)).replace(microsecond=0).isoformat()
+            full['latest.json'] = _j.dumps(fl, ensure_ascii=False)
             old = dict(full)
             dj = _j.loads(old[f'daily/{y}.json'])
             for s_ in dj['series']: s_['points'] = s_['points'][-1:]       # до записи — только последний день
@@ -298,6 +301,9 @@ def main():
             dp = {p_[0]: p_[4] for k, v in f6.items() if k.startswith('daily/') for s_ in json.loads(v)['series'] if s_['id'] == 'usd-cash-sell' for p_ in s_['points']}
             first = page.evaluate("CH.pts[0]")
             iso = f"{first[2][6:10]}-{first[2][3:5]}-{first[2][0:2]}"
+            hr = page.evaluate("CH.pts.filter(p=>p[3]).map(p=>kp(p[0]).hour+':'+kp(p[0]).minute)")
+            check('дневные точки — в 16:00 по Киеву', hr and all(h == '16:00' for h in hr), hr)
+            check('летом тоже 16:00 (UTC+3)', page.evaluate("kp(dayPt('2026-07-15')).hour") == '16' and page.evaluate("kp(dayPt('2026-01-15')).hour") == '16')
             check('значение дневной точки = close за этот день', abs(dp.get(iso, -1) - first[1]) < 1e-9, (first, dp.get(iso)))
             box = page.locator('#chart').bounding_box()
             page.mouse.move(box['x'] + 60, box['y'] + box['height'] * 0.5)
