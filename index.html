@@ -185,7 +185,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.3', APP_DATE='21.12.2026';
+const APP_VERSION='1.4', APP_DATE='21.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2015;                 // daily/ГОД.json — с 2015 года (нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -318,7 +318,10 @@ async function seriesPoints(id,per,opt){
     const out=[];
     for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
       for(const p of s.points)if(p[0]>=startDay&&p[0]<=endDay)out.push([dayMs(p[0]),p[4],fmtD(p[0]),true]);}
-    return out.sort((a,b)=>a[0]-b[0]);
+    out.sort((a,b)=>a[0]-b[0]);
+    // ось X — весь выбранный период (для «Всё» — по данным)
+    if(P.days)out.range=[dayMs(startDay),dayMs(endDay)];
+    return out;
   }
   const startMs=endMs-P.days*864e5;
   const days=[];for(let d=kyivDate(startMs);d<=kyivDate(endMs);d=addDays(d,1))days.push(d);
@@ -326,7 +329,9 @@ async function seriesPoints(id,per,opt){
   const out=[];
   for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
     for(const p of s.points){const t=Date.parse(p[0]);if(t>=startMs-60000&&t<=endMs)out.push([t,p[1],fmtDM(t),false]);}}
-  return out.sort((a,b)=>a[0]-b[0]);
+  out.sort((a,b)=>a[0]-b[0]);
+  out.range=[startMs,endMs];
+  return out;
 }
 async function pool(tasks,n){const res=new Array(tasks.length);let i=0;
   await Promise.all(Array.from({length:Math.min(n,tasks.length)},async()=>{while(i<tasks.length){const k=i++;res[k]=await tasks[k]();}}));return res;}
@@ -464,7 +469,7 @@ async function renderChart(opt){
   $('#infoChart').innerHTML=`${useDaily?'По дням (курс закрытия дня).':'По часам.'} 1 и 7 дней — по часам, месяц и больше — по дням. История с 2015 года; у каждого курса своё начало: НБУ — с 2015, касса — с 2020, крипта — с конца 2024, карта — с 20.12.2026. Пропуски в данных — разрыв линии. Наведите или нажмите на линию — значение и дата.<br>Источник: ${m.source||'—'}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
   const pts=await seriesPoints(id,S.per,opt);
   if(g!==chartGen)return;
-  CH={id,pts,d,unit:s?unitLabel(s.unit):''};
+  CH={id,pts,d,unit:s?unitLabel(s.unit):'',range:pts.range||null};
   drawChart();
   // изменение за период и статистика
   const st=$('#stats');
@@ -495,7 +500,8 @@ function drawChart(){
   const padv=(hi-lo)*0.08;lo-=padv;hi+=padv;
   const labW=Math.max(...[0,1,2,3].map(i=>fmtNum(lo+(hi-lo)*i/3,d).length))*6.6;
   const L=labW+10,R=W-8,T=26,B=H-22;
-  const t0=pts[0][0],t1=pts[pts.length-1][0];
+  // ось X — выбранный период целиком: если данных за начало периода нет, слева пусто, а не растянуто
+  const t0=Math.min(pts[0][0],CH.range?CH.range[0]:Infinity),t1=Math.max(pts[pts.length-1][0],CH.range?CH.range[1]:-Infinity);
   const X=t=>t1===t0?(L+R)/2:L+(t-t0)/(t1-t0)*(R-L);
   const Y=v=>B-(v-lo)/(hi-lo)*(B-T);
   let h='';
