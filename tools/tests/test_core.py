@@ -237,6 +237,40 @@ def main():
             check('в шапке — «устарели» и время', page.inner_text('#sub').startswith('Данные устарели'))
             ctx.close()
 
+            print('\n— Бот дописал текущий год (как 21.12 в 00:10) и задержка raw-сервера')
+            import json as _j
+            y = datetime.now().year
+            full = mockdata.build()
+            old = dict(full)
+            dj = _j.loads(old[f'daily/{y}.json'])
+            for s_ in dj['series']: s_['points'] = s_['points'][-1:]       # до записи — только последний день
+            old[f'daily/{y}.json'] = _j.dumps(dj, ensure_ascii=False)
+            lj = _j.loads(old['latest.json']); lj['updated'] = (datetime.fromisoformat(lj['updated']) - timedelta(hours=6)).isoformat()
+            old['latest.json'] = _j.dumps(lj, ensure_ascii=False)
+            d5 = Data(old)
+            ctx = new_ctx(b, d5); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page)
+            page.locator('#tiles .tile').first.click(); page.click('#segSrc button[data-v="cash"]')
+            page.click('#segPer button[data-v="30"]'); page.wait_for_timeout(700)
+            check('до записи бота — одна точка за 30 дней', page.get_attribute('#chart', 'data-n') == '1')
+            # запись бота: новый latest.json, но raw-сервер ещё отдаёт старый daily
+            d5.files = dict(old); d5.files['latest.json'] = full['latest.json']
+            page.click('#refreshBtn'); page.wait_for_timeout(900)
+            check('сразу после записи — старая копия с сервера', page.get_attribute('#chart', 'data-n') == '1')
+            d5.files = full
+            page.click('#segPer button[data-v="90"]'); page.click('#segPer button[data-v="30"]'); page.wait_for_timeout(600)
+            check('в течение 5 мин повторно не скачивается', page.get_attribute('#chart', 'data-n') == '1')
+            # прошло 6 минут с прошлой загрузки
+            page.evaluate("""(async()=>{const k='daily/'+new Date().getFullYear()+'.json';const c=await idbGet(k);c.t-=6*60*1000;await idbPut(k,c);})()""")
+            page.click('#segPer button[data-v="90"]'); page.click('#segPer button[data-v="30"]'); page.wait_for_timeout(800)
+            n = int(page.get_attribute('#chart', 'data-n'))
+            check('через 5 мин текущий год перечитан — история за месяц', 30 <= n <= 32, n)
+            hits = d5.hits.get(f'daily/{y}.json')
+            check('текущий год скачан 3 раза (до записи, сразу после, повторно)', hits == 3, hits)
+            check('прошлые годы при этом не перекачивались', all(v == 1 for k, v in d5.hits.items() if k.startswith('daily/') and k < f'daily/{y - 1}'))
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
             print('\n— Пропуск в данных (как в настоящем daily/2026.json)')
             f4 = mockdata.build()
             import json as _j

@@ -185,11 +185,12 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.2', APP_DATE='20.12.2026';
+const APP_VERSION='1.3', APP_DATE='21.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2015;                 // daily/ГОД.json — с 2015 года (нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
 const MISSING_RECHECK=24*3600*1000;    // отсутствующий файл (404) проверять снова через сутки
+const CDN_LAG=10*60*1000, CDN_RETRY=5*60*1000;   // кэш raw.githubusercontent.com — до 5 мин
 const CHECK_EVERY=30*60*1000;          // latest.json — не чаще раза в 30 минут
 const STALE_AFTER=24*3600*1000;        // старше суток — «Данные устарели»
 const LS='kursy-';
@@ -280,7 +281,12 @@ function isMutable(path){
 async function getFile(path,{cacheOnly=false}={}){
   const c=await idbGet(path);
   const ver=latest?latest.updated:'';
-  const fresh=c&&(c.missing?Date.now()-c.t<MISSING_RECHECK&&(!isMutable(path)||c.ver===ver):(!isMutable(path)||c.ver===ver));
+  // raw.githubusercontent.com отдаёт файл с задержкой до 5 мин: скачанное в первые 10 мин после записи бота
+  // могло прийти старым — такой файл перечитать ещё раз (не чаще раза в 5 мин)
+  const updMs=latest?Date.parse(latest.updated):0;
+  const settled=c&&(c.t-updMs>CDN_LAG||Date.now()-c.t<CDN_RETRY);
+  const same=c&&(!isMutable(path)||(c.ver===ver&&settled));
+  const fresh=c&&(c.missing?Date.now()-c.t<MISSING_RECHECK&&same:same);
   if(cacheOnly||fresh)return c&&!c.missing?c.data:null;
   try{
     const r=await fetchJSON(path);netFail=false;
