@@ -185,7 +185,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.4', APP_DATE='21.12.2026';
+const APP_VERSION='1.5', APP_DATE='21.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2015;                 // daily/ГОД.json — с 2015 года (нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -326,9 +326,20 @@ async function seriesPoints(id,per,opt){
   const startMs=endMs-P.days*864e5;
   const days=[];for(let d=kyivDate(startMs);d<=kyivDate(endMs);d=addDays(d,1))days.push(d);
   const files=await pool(days.map(d=>()=>getFile(`hourly/${d}.json`,opt)),6);
-  const out=[];
-  for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
-    for(const p of s.points){const t=Date.parse(p[0]);if(t>=startMs-60000&&t<=endMs)out.push([t,p[1],fmtDM(t),false]);}}
+  const out=[],noHourly=[];
+  files.forEach((f,i)=>{const s=f&&f.series.find(x=>x.id===id);
+    if(!s||!s.points.length){noHourly.push(days[i]);return;}
+    for(const p of s.points){const t=Date.parse(p[0]);if(t>=startMs-60000&&t<=endMs)out.push([t,p[1],fmtDM(t),false]);}});
+  // дни без почасового файла (404, сбой, история до начала сбора) — точка close из daily/ за этот день;
+  // за день с почасовыми данными дневную не берём (без дублей на стыке)
+  if(noHourly.length){
+    const years=[...new Set(noHourly.map(d=>+d.slice(0,4)))].filter(y=>y>=FIRST_YEAR);
+    const dfiles=await pool(years.map(y=>()=>getFile(`daily/${y}.json`,opt)),6);
+    const want=new Set(noHourly),seen=new Set();
+    for(const f of dfiles){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
+      for(const p of s.points)if(want.has(p[0])&&!seen.has(p[0])){seen.add(p[0]);
+        const t=Math.min(endMs,Math.max(startMs,dayMs(p[0])));out.push([t,p[4],fmtD(p[0]),true]);}}
+  }
   out.sort((a,b)=>a[0]-b[0]);
   out.range=[startMs,endMs];
   return out;
@@ -466,7 +477,7 @@ async function renderChart(opt){
   $('#chChg').innerHTML='';
   const P=PERIODS.find(p=>p.k===S.per);
   const useDaily=isDailyOnly(id)||P.k==='all'||P.days>HOURLY_MAX_DAYS;
-  $('#infoChart').innerHTML=`${useDaily?'По дням (курс закрытия дня).':'По часам.'} 1 и 7 дней — по часам, месяц и больше — по дням. История с 2015 года; у каждого курса своё начало: НБУ — с 2015, касса — с 2020, крипта — с конца 2024, карта — с 20.12.2026. Пропуски в данных — разрыв линии. Наведите или нажмите на линию — значение и дата.<br>Источник: ${m.source||'—'}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
+  $('#infoChart').innerHTML=`${useDaily?'По дням (курс закрытия дня).':'По часам.'} 1 и 7 дней — по часам (дни без почасовых данных — по закрытию дня), месяц и больше — по дням; НБУ и металлы — всегда по дням. История с 2015 года; у каждого курса своё начало: НБУ — с 2015, касса — с 2020, крипта — с конца 2024, карта — с 20.12.2026. Пропуски в данных — разрыв линии. Наведите или нажмите на линию — значение и дата.<br>Источник: ${m.source||'—'}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
   const pts=await seriesPoints(id,S.per,opt);
   if(g!==chartGen)return;
   CH={id,pts,d,unit:s?unitLabel(s.unit):'',range:pts.range||null};
@@ -510,7 +521,7 @@ function drawChart(){
     h+=`<text x="${L-8}" y="${(y+4).toFixed(1)}" text-anchor="end">${fmtNum(v,d)}</text>`;}
   // подписи дат по оси X
   const nl=Math.max(2,Math.min(5,Math.floor((R-L)/85)));
-  const daily=pts[0][3];
+  const daily=pts.every(p=>p[3]);
   const span=t1-t0;
   if(daily&&span>3*365*864e5){   // много лет — подписи по годам
     const ya=+new Date(t0).toISOString().slice(0,4)+1,yb=+new Date(t1).toISOString().slice(0,4);
@@ -523,11 +534,12 @@ function drawChart(){
     else{const p=kp(t);lab=(t1-t0<=1.5*864e5)?`${p.hour}:${p.minute}`:`${p.day}.${p.month}`;}
     h+=`<text x="${x.toFixed(1)}" y="${H-5}" text-anchor="${i===0?'start':i===nl-1?'end':'middle'}">${lab}</text>`;}
   // разрыв линии на пропуске данных: по дням — больше 7 дней, по часам — больше 6 часов
-  const gap=daily?7*864e5:6*3600e3;
-  const path=pts.map((p,i)=>`${i&&p[0]-pts[i-1][0]<=gap?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  // (на стыке дневных и почасовых точек — больше 2 дней)
+  const gapOf=(a,b)=>a[3]&&b[3]?7*864e5:a[3]||b[3]?2*864e5:6*3600e3;
+  const path=pts.map((p,i)=>`${i&&p[0]-pts[i-1][0]<=gapOf(pts[i-1],p)?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
   h+=`<path d="${path}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   // одиночная точка (после пропуска или единственная) — кружком, иначе её не видно
-  pts.forEach((p,i)=>{const solo=(i===0||p[0]-pts[i-1][0]>gap)&&(i===pts.length-1||pts[i+1][0]-p[0]>gap);
+  pts.forEach((p,i)=>{const solo=(i===0||p[0]-pts[i-1][0]>gapOf(pts[i-1],p))&&(i===pts.length-1||pts[i+1][0]-p[0]>gapOf(p,pts[i+1]));
     if(solo)h+=`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="var(--line)"/>`;});
   h+=`<line id="hx" y1="${T-4}" y2="${B}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
   h+=`<circle id="hd" r="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="2" visibility="hidden"/>`;

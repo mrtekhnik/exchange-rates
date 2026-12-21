@@ -278,6 +278,38 @@ def main():
             check('нет ошибок JS', not errs, errs)
             ctx.close()
 
+            print('\n— 7 дней: почасовые только с недавнего дня, остальное — из daily/')
+            f6 = mockdata.build()
+            first_h = (datetime.now() - timedelta(days=1)).date().isoformat()
+            f6 = {k: v for k, v in f6.items() if not k.startswith('hourly/') or k >= 'hourly/' + first_h}
+            d6 = Data(f6)
+            ctx = new_ctx(b, d6); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page)
+            page.locator('#tiles .tile').first.click(); page.click('#segSrc button[data-v="cash"]')
+            page.click('#segPer button[data-v="7"]'); page.wait_for_timeout(900)
+            pts = page.evaluate("CH.pts.map(p=>[p[2],p[3]])")
+            dly = [p_[0] for p_ in pts if p_[1]]
+            hrs = [p_ for p_ in pts if not p_[1]]
+            check('дни без hourly — точки close из daily/', 5 <= len(dly) <= 7, dly)
+            check('почасовые точки за дни с файлом', len(hrs) >= 20, len(hrs))
+            hdays = {datetime.now().strftime('%d.%m'), (datetime.now() - timedelta(days=1)).strftime('%d.%m')}
+            check('на стыке без дублей: за день с hourly дневной точки нет', not any(d_[:5] in hdays for d_ in dly), dly)
+            check('линия непрерывная (стык daily → hourly без разрыва)', page.get_attribute('#chart path', 'd').count('M') == 1)
+            dp = {p_[0]: p_[4] for k, v in f6.items() if k.startswith('daily/') for s_ in json.loads(v)['series'] if s_['id'] == 'usd-cash-sell' for p_ in s_['points']}
+            first = page.evaluate("CH.pts[0]")
+            iso = f"{first[2][6:10]}-{first[2][3:5]}-{first[2][0:2]}"
+            check('значение дневной точки = close за этот день', abs(dp.get(iso, -1) - first[1]) < 1e-9, (first, dp.get(iso)))
+            box = page.locator('#chart').bounding_box()
+            page.mouse.move(box['x'] + 60, box['y'] + box['height'] * 0.5)
+            check('подсказка у дневной точки — дата без времени', re.search(r'· \d\d\.\d\d\.\d{4}$', page.inner_text('#tip')), page.inner_text('#tip'))
+            page.click('#segSrc button[data-v="nbu"]'); page.wait_for_timeout(500)
+            hh = sum(v for k, v in d6.hits.items() if k.startswith('hourly/'))
+            page.click('#segPer button[data-v="1"]'); page.click('#segPer button[data-v="7"]'); page.wait_for_timeout(500)
+            check('НБУ на 7 днях — только daily/, почасовые не запрашиваются', sum(v for k, v in d6.hits.items() if k.startswith('hourly/')) == hh and all(p_[3] for p_ in page.evaluate("CH.pts")))
+            page.screenshot(path=os.path.join(SHOTS, 'pc_chart_7d_mixed.png'))
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
             print('\n— Пропуск в данных (как в настоящем daily/2026.json)')
             f4 = mockdata.build()
             import json as _j
