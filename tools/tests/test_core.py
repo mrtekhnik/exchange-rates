@@ -282,6 +282,7 @@ def main():
 
             print('\n— Настройки: шестерня и группы')
             page.click('#tabs button[data-tab=chart]'); page.evaluate("S.open={};saveS()")
+            check('открытая вкладка — белая кнопка', page.evaluate("getComputedStyle(document.querySelector('#tabs button.on')).backgroundColor") == 'rgb(255, 255, 255)')
             check('вкладки — только «Главная» и «График»', page.locator('#tabs button').all_inner_texts() == ['Главная', 'График'], page.locator('#tabs button').all_inner_texts())
             page.click('#gearBtn')
             check('шестерня открывает настройки', page.locator('#s-svc').is_visible() and page.inner_text('#sub') == 'Настройки' and 'on' in page.get_attribute('#gearBtn', 'class'))

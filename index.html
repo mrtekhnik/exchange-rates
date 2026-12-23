@@ -67,7 +67,8 @@
   .tb-btn.gear{right:12px;} .tb-btn.gear.on{background:rgba(255,255,255,.34);}
   .tabs{display:flex; gap:4px; margin:12px -6px 0; padding:0 0 10px;}
   .tabs button{flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
-  .tabs button.on{background:rgba(255,255,255,.18); color:#fff;}
+  .tabs button.on{background:#fff; color:#3E4E6B; font-weight:600;}
+  :root[data-theme="dark"] .tabs button.on{background:#E8ECF2; color:#1A212B;}
 
   .screen{padding:16px 16px 90px; max-width:720px; margin:0 auto;}
   .card{background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; border:1px solid var(--border); border-left:5px solid var(--primary); box-shadow:var(--sh);}
@@ -288,7 +289,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.11', APP_DATE='23.12.2026';
+const APP_VERSION='1.12', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
