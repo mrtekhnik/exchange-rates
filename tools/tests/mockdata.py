@@ -6,7 +6,7 @@ import json, math
 from datetime import datetime, timedelta, timezone, date
 
 KYIV = timezone(timedelta(hours=2))   # зимой Киев = UTC+2 (тесты гоняются в декабре; для формата это неважно)
-FIRST_YEAR = 2015
+FIRST_YEAR = 2009
 SERIES = [  # id, title, unit, source, base, start
     ('usd-card-buy', 'USD по карте, покупка', 'грн', 'Monobank', 45.02, 'today'),
     ('usd-card-sell', 'USD по карте, продажа', 'грн', 'Monobank', 45.44, 'today'),
@@ -26,6 +26,25 @@ SERIES = [  # id, title, unit, source, base, start
     ('eth-sell', 'Ethereum, продажа', 'USD', 'биржа', 1545.43, '2024-12-30'),
     ('usdt-buy', 'Tether (USDT), покупка', 'USD', 'биржа', 0.99918, '2024-12-30'),
     ('usdt-sell', 'Tether (USDT), продажа', 'USD', 'биржа', 0.99919, '2024-12-30'),
+]
+
+# новые ряды (только daily/): id, title, unit, source, base, start, kind
+ECON = [
+    ('pln-nbu', 'PLN, НБУ', 'грн', 'НБУ', 10.9, '2015-01-01', 'nbu'),
+    ('gbp-nbu', 'GBP, НБУ', 'грн', 'НБУ', 57.7, '2015-01-01', 'nbu'),
+    ('chf-nbu', 'CHF, НБУ', 'грн', 'НБУ', 52.2, '2015-01-01', 'nbu'),
+    ('cny-nbu', 'CNY, НБУ', 'грн', 'НБУ', 6.73, '2015-01-01', 'nbu'),
+    ('fuel-a95p', 'Бензин А-95+', 'грн/л', 'Минфин', 80.9, '2015-06-23', 'work'),
+    ('fuel-a95', 'Бензин А-95', 'грн/л', 'Минфин', 77.26, '2015-06-23', 'work'),
+    ('fuel-a92', 'Бензин А-92', 'грн/л', 'Минфин', 73.79, '2015-06-23', 'work'),
+    ('fuel-dp', 'Дизельное топливо', 'грн/л', 'Минфин', 89.51, '2015-06-23', 'work'),
+    ('fuel-gas', 'Автогаз', 'грн/л', 'Минфин', 57.2, '2015-06-23', 'work'),
+    ('key-rate', 'Учётная ставка НБУ', '%', 'НБУ', 16.5, '2015-01-01', 'step'),
+    ('ovdp-1y', 'ОВДП в грн, около года', '%', 'НБУ', 14.5, '2020-01-14', 'sparse'),
+    ('cpi-yoy', 'Инфляция за год', '%', 'НБУ', 12.0, '2009-12-01', 'month'),
+    ('cpi-mom', 'Инфляция за месяц', '%', 'НБУ', 1.3, '2009-12-01', 'month'),
+    ('dep-uah', 'Депозиты до года, грн', '% годовых', 'НБУ', 12.34, '2016-07-01', 'month'),
+    ('dep-fx', 'Депозиты до года, валюта', '% годовых', 'НБУ', 0.96, '2016-07-01', 'month'),
 ]
 
 def val(base, h, k):
@@ -71,6 +90,26 @@ def build(now=None, updated_shift_h=0, skip_years=()):
         for dd, vals in sorted(day_vals.items()):
             daily.setdefault(dd.year, {}).setdefault(sid, []).append([dd.isoformat(), vals[0], max(vals), min(vals), vals[-1]])
         latest.append({**meta(s), 'time': last[0].isoformat(), 'value': last[1]})
+    # новые ряды: только daily/ и latest.json
+    for k, s in enumerate(ECON):
+        sid, base, start, kind = s[0], s[4], date.fromisoformat(s[5]), s[6]
+        end = today + timedelta(days=1) if kind == 'nbu' else today - timedelta(days=1)
+        if kind == 'month':   # точка на 1-е число месяца, данные за прошлый месяц
+            end = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+            if sid.startswith('dep'):
+                end = (end - timedelta(days=1)).replace(day=1)
+        d, last, i = start, None, 0
+        while d <= end:
+            ok = kind in ('nbu', 'step') or (kind == 'work' and d.weekday() < 5) or (kind == 'sparse' and d.weekday() == 1 and (d.toordinal() // 7) % 2 == 0) or kind == 'month'
+            if ok:
+                h = hours_of(datetime(d.year, d.month, d.day, 12, tzinfo=KYIV))
+                v = round(base + 2 * math.sin(h / 900 + k), 1 if kind == 'month' else 2) if kind != 'step' else (16.5 if d >= today - timedelta(days=54) else 16.0)
+                daily.setdefault(d.year, {}).setdefault(sid, []).append([d.isoformat(), v, v, v, v]); last = (d, v)
+            if kind == 'month':
+                d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+            else:
+                d += timedelta(days=1)
+        latest.append({'id': sid, 'title': s[1], 'unit': s[2], 'source': s[3], 'time': last[0].isoformat(), 'value': last[1]})
     files['latest.json'] = {'version': 1, 'updated': upd.replace(minute=10).isoformat(), 'series': latest}
     for day, ser in hourly.items():
         files[f'hourly/{day}.json'] = {'version': 1, 'date': day,
@@ -79,5 +118,5 @@ def build(now=None, updated_shift_h=0, skip_years=()):
         if y in skip_years:
             continue
         files[f'daily/{y}.json'] = {'version': 1, 'year': y,
-            'series': [{**meta(s), 'points': ser[s[0]]} for s in SERIES if s[0] in ser]}
+            'series': [{**meta(s), 'points': ser[s[0]]} for s in SERIES + ECON if s[0] in ser]}
     return {k: json.dumps(v, ensure_ascii=False) for k, v in files.items()}
