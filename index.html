@@ -66,13 +66,14 @@
   .tb-btn:disabled{opacity:.5;}
   .tb-btn.gear{right:12px;} .tb-btn.fold{right:100px;} .tb-btn.gear.on{background:rgba(255,255,255,.34);}
   .tabs{display:flex; gap:4px; margin:12px -6px 0; padding:0 0 10px;}
-  .tabs button{flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
+  .tabs button{display:flex; align-items:center; justify-content:center; gap:7px; flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
+  .tabs button svg{width:calc(18px * var(--fs)); height:calc(18px * var(--fs)); flex:0 0 auto;}
   .tabs button.on{background:#fff; color:#3E4E6B; font-weight:600;}
   :root[data-theme="dark"] .tabs button.on{background:#E8ECF2; color:#1A212B;}
 
   .screen{padding:16px 16px 90px; max-width:720px; margin:0 auto;}
   .card{background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; border:1px solid var(--border); border-left:5px solid var(--primary); box-shadow:var(--sh);}
-  .card h2{font-size:calc(var(--h2) * var(--fs)); font-weight:600; color:var(--accent-ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
+  .card h2{font-size:calc(var(--h2) * var(--fs)); font-weight:600; color:var(--ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
   .card h2 .grow{flex:1;}
   .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid var(--pline); border-radius:50%; position:relative; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
   .info-btn[aria-expanded="true"]{color:var(--ink); border-color:var(--ink-soft);}
@@ -184,8 +185,8 @@
   <h1>Курсы</h1>
   <div class="sub" id="sub">Загрузка…</div>
   <nav class="tabs" id="tabs">
-    <button type="button" data-tab="home" class="on">Главная</button>
-    <button type="button" data-tab="chart">График</button>
+    <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5"/><path d="M6 9v10h12V9"/><path d="M10 19v-5h4v5"/></svg>Главная</button>
+    <button type="button" data-tab="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>График</button>
   </nav>
 </div>
 
@@ -287,7 +288,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.14', APP_DATE='23.12.2026';
+const APP_VERSION='1.15', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
