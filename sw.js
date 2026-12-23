@@ -3,7 +3,7 @@
 // по этому изменению телефон узнаёт, что вышла новая версия, и показывает кнопку «Обновить».
 // Удаляются только свои старые кэши (kursy-*): на домене mrtekhnik.github.io живут и другие приложения.
 // Данные курсов (raw.githubusercontent.com) сервис-воркер не трогает — их кэширует само приложение в IndexedDB.
-const VERSION='1.7';
+const VERSION='1.8';
 const CACHE = 'kursy-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
