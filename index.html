@@ -76,7 +76,7 @@
   .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid var(--pline); border-radius:50%; position:relative; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
   .info-btn[aria-expanded="true"]{color:var(--ink); border-color:var(--ink-soft);}
   .card-info{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin:-4px 0 12px; line-height:1.45;}
-  .stale-box{margin:0 0 12px; padding:8px 10px; border-radius:8px; background:var(--gold-soft); color:var(--warn-ink); font-size:calc(13px * var(--fs));}
+  .stale-box{margin:0 0 14px; padding:8px 10px; border-radius:8px; background:var(--gold-soft); color:var(--warn-ink); font-size:calc(13px * var(--fs));}
 
   .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
   @media (min-width:560px){ .tiles{grid-template-columns:repeat(3,1fr);} }
@@ -95,10 +95,6 @@
   .tile.hero .up, .tile.hero .down{opacity:1;}
   :root:not([data-theme="dark"]) .tile.hero .up{color:#B8F0CC !important;}
   :root:not([data-theme="dark"]) .tile.hero .down{color:#FFC2B8 !important;}
-  .tiles.mini{grid-template-columns:repeat(3,1fr);}
-  @media (min-width:560px){ .tiles.mini{grid-template-columns:repeat(5,1fr);} }
-  .tiles.mini .tile{padding:6px 10px 8px;}
-  .tiles.mini .t-val{font-size:calc(17px * (1 + (var(--fs) - 1) * .5)); margin-top:2px;}
   .rows{display:flex; flex-direction:column;}
   .row{display:flex; align-items:center; gap:10px; width:100%; background:transparent; border:none; border-bottom:1px solid var(--border); padding:9px 0; color:var(--ink); text-align:left;}
   .row:last-child{border-bottom:none; padding-bottom:2px;}
@@ -162,6 +158,15 @@
   .chk-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:calc(14px * var(--fs)); cursor:pointer;}
   .chk-row:last-child{border-bottom:none;}
   .chk-row input{width:22px; height:22px; margin:0; accent-color:var(--primary); flex:0 0 auto;}
+  /* блоки главной: свёрнутый показывает главные показатели, раскрытый — все; блок из двух не сворачивается */
+  .card.hcoll .coll-h{cursor:pointer; user-select:none; margin-bottom:12px !important;}
+  .card.hcoll:not(.is-open){border-left-color:var(--wline);}
+  .card.hcoll.no-main:not(.is-open) .coll-h{margin-bottom:0 !important;}
+  .card.hcoll.no-main:not(.is-open) .rows{display:none;}
+  .h-mark{margin-left:8px; font-size:calc(14px * var(--fs)); letter-spacing:0;}
+  #cardAbout{border-left-color:var(--wline);}
+  .card.hcoll:not(.is-open) .extra, .card.hcoll:not(.is-open) .tiles-note{display:none;}
+  .card.hcoll:not(.is-open) .row:has(+ .row.extra){border-bottom:none; padding-bottom:2px;}
   .about{font-size:calc(13.5px * var(--fs)); color:var(--ink-soft); line-height:1.6;}
   .about .ab-state{margin-top:8px;}
   .about .copy{margin-top:8px; font-size:calc(13px * var(--fs));}
@@ -186,25 +191,36 @@
 </div>
 
 <main id="s-home" class="screen">
-  <section class="card">
-    <h2><span class="grow">Сейчас</span><button type="button" class="info-btn" data-info="infoHome" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+  <div class="stale-box" id="staleBox" hidden></div>
+  <div id="tiles">
+  <section class="card hcoll" id="card-fx" data-k="fx">
+    <h2 class="coll-h" data-k="fx"><span class="grow">Валюты <span class="card-date" id="cap-fx"></span></span><button type="button" class="info-btn" data-info="infoHome" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
     <p class="card-info" id="infoHome" hidden></p>
-    <div class="stale-box" id="staleBox" hidden></div>
-    <div class="tiles" id="tiles"></div>
-    <div class="tiles-note" id="tilesNote"></div>
+    <div class="tiles" id="tiles-fx"></div>
   </section>
-  <section class="card" id="card-fuel" hidden>
-    <h2><span class="grow">Топливо <span class="card-date" id="date-fuel"></span></span><button type="button" class="info-btn" data-info="info-fuel" aria-expanded="false" aria-label="Пояснение">i</button></h2>
-    <p class="card-info" id="info-fuel" hidden>Средняя цена по Украине, грн/л. Обновляется по рабочим дням. Изменение — к прошлому рабочему дню. Нажмите, чтобы открыть график.</p>
-    <div class="tiles mini" id="rows-fuel"></div>
+  <section class="card hcoll" id="card-metal" data-k="metal">
+    <h2 class="coll-h" data-k="metal"><span class="grow">Металлы</span><button type="button" class="info-btn" data-info="info-metal" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <p class="card-info" id="info-metal" hidden>Учётная цена НБУ, грн за грамм. Изменение — к прошлому дню.</p>
+    <div class="tiles" id="tiles-metal"></div>
   </section>
-  <section class="card" id="card-rates" hidden>
-    <h2><span class="grow">Ставки</span><button type="button" class="info-btn" data-info="info-rates" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+  <section class="card hcoll" id="card-crypto" data-k="crypto">
+    <h2 class="coll-h" data-k="crypto"><span class="grow">Крипта <span class="card-date" id="cap-crypto"></span></span><button type="button" class="info-btn" data-info="info-crypto" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <p class="card-info" id="info-crypto" hidden>Курс на бирже в долларах. Изменение — к значению 24 часа назад. Покупка или продажа — в шапке блока, меняется в настройках → «Плитки».</p>
+    <div class="tiles" id="tiles-crypto"></div>
+  </section>
+  </div>
+  <section class="card hcoll" id="card-fuel" data-k="fuel" hidden>
+    <h2 class="coll-h" data-k="fuel"><span class="grow">Топливо <span class="card-date" id="date-fuel"></span></span><button type="button" class="info-btn" data-info="info-fuel" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <p class="card-info" id="info-fuel" hidden>Средняя цена по Украине, грн/л. Обновляется по рабочим дням. Изменение — к прошлому рабочему дню, в грн и %. Нажмите, чтобы открыть график.</p>
+    <div class="tiles" id="rows-fuel"></div>
+  </section>
+  <section class="card hcoll" id="card-rates" data-k="rates" hidden>
+    <h2 class="coll-h" data-k="rates"><span class="grow">Ставки</span><button type="button" class="info-btn" data-info="info-rates" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
     <p class="card-info" id="info-rates" hidden>Учётная ставка НБУ — изменение с даты последнего решения. ОВДП — доходность гривневых облигаций сроком около года, по дням аукционов. Депозиты — средняя ставка новых депозитов населения до года, по месяцам (данные НБУ выходят с задержкой). Изменение — в процентных пунктах (п.п.).</p>
     <div class="rows" id="rows-rates"></div>
   </section>
-  <section class="card" id="card-cpi" hidden>
-    <h2><span class="grow">Инфляция <span class="card-date" id="date-cpi"></span></span><button type="button" class="info-btn" data-info="info-cpi" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+  <section class="card hcoll" id="card-cpi" data-k="cpi" hidden>
+    <h2 class="coll-h" data-k="cpi"><span class="grow">Инфляция <span class="card-date" id="date-cpi"></span></span><button type="button" class="info-btn" data-info="info-cpi" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
     <p class="card-info" id="info-cpi" hidden>Индекс потребительских цен по данным НБУ. За год — к тому же месяцу прошлого года, за месяц — к прошлому месяцу. Изменение — к прошлому месяцу, в процентных пунктах (п.п.).</p>
     <div class="rows" id="rows-cpi"></div>
   </section>
@@ -272,7 +288,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.10', APP_DATE='23.12.2026';
+const APP_VERSION='1.11', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -284,7 +300,7 @@ const LS='kursy-';
 const $=s=>document.querySelector(s);
 
 /* ---------- настройки ---------- */
-const DEF={open:{},lastTab:'home',theme:'auto',fs:1,head:'medium',contrast:'normal',wc:'normal',shadow:'none',bgLight:'',bgDark:'',tab:'home',group:'kursy',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
+const DEF={open:{},homeOpen:{},seen:{},lastTab:'home',theme:'auto',fs:1,head:'medium',contrast:'normal',wc:'normal',shadow:'none',bgLight:'',bgDark:'',tab:'home',group:'kursy',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS+'settings')||'{}'));}catch(e){}
 const saveS=()=>{try{localStorage.setItem(LS+'settings',JSON.stringify(S));}catch(e){}};
@@ -311,6 +327,15 @@ const ECON={
   rates:{name:'Ставки',items:[['key-rate','Учётная'],['ovdp-1y','ОВДП'],['dep-uah','Депозит грн'],['dep-fx','Депозит вал.']]},
   cpi:{name:'Инфляция',items:[['cpi-yoy','За год'],['cpi-mom','За месяц']]},
 };
+// блоки главной: в свёрнутом — главные (main), в раскрытом — все; блок из двух показателей не сворачивается
+const HOME_BLOCKS=[
+  {k:'fx',items:['usd','eur','pln','gbp','chf','cny'],main:['usd','eur']},
+  {k:'metal',items:['gold','silver'],main:['gold','silver']},
+  {k:'crypto',items:['btc','eth','usdt'],main:['btc','eth']},
+  {k:'fuel',main:['fuel-a95','fuel-dp']},
+  {k:'rates',main:[],mark:true},   // свёрнутые — без показателей; новые значения — стрелка в шапке
+  {k:'cpi',main:[],mark:true},
+];
 const GROUPS=[['kursy','Курсы'],['fuel','Топливо'],['rates','Ставки'],['cpi','Инфляция']];
 const MONTHLY=new Set(['cpi-yoy','cpi-mom','dep-uah','dep-fx']);   // точка на 1-е число месяца
 const SPARSE=new Set(['ovdp-1y']);                                // только дни аукционов
@@ -491,13 +516,13 @@ function chgHTML(v,prev,d,short,pp){
   const df=v-prev;
   if(pp){   // ставки и инфляция — изменение в процентных пунктах
     if(Math.abs(df)<0.5*10**-d)return '<span>= 0 п.п.</span>';
-    return `<span class="${df>0?'up':'down'}">${df>0?'▲':'▼'}${fmtNum(Math.abs(df),d)} п.п.</span>`;
+    return `<span class="${df>0?'up':'down'}">${df>0?'▲':'▼'} ${fmtNum(Math.abs(df),d)} п.п.</span>`;
   }
   const pct=df/prev*100;
   if(Math.abs(df)<0.5*10**-d&&Math.abs(pct)<0.005)return '<span>= 0 %</span>';
   const cls=df>0?'up':'down',ar=df>0?'▲':'▼';
   const pctS=fmtNum(Math.abs(pct),Math.abs(pct)<0.1?2:1)+' %';
-  return `<span class="${cls}">${ar}${short?'':fmtNum(Math.abs(df),d)+' · '}${pctS}</span>`;
+  return `<span class="${cls}">${ar} ${short?'':fmtNum(Math.abs(df),d)+' · '}${pctS}</span>`;
 }
 
 /* ---------- проверка latest.json ---------- */
@@ -534,7 +559,7 @@ function renderHead(){
   }
   if(S.tab==='svc'){sub.textContent='Настройки';sub.classList.remove('stale');}
   const lastCheck=+lsGet('lastCheck')||0;
-  $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки. Нажмите плитку, чтобы открыть график.`;
+  $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки: карта и касса — к значению 24 часа назад, НБУ — к курсу на прошлый день. Какой курс на плитках — в шапке блока, меняется в настройках → «Плитки». Нажмите плитку, чтобы открыть график.`;
   if($('#dataInfo'))$('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
 }
 
@@ -543,10 +568,13 @@ let homeGen=0;
 async function renderHome(opt){
   const g=++homeGen;
   renderHead();
-  const el=$('#tiles');
-  if(!latest){el.innerHTML='';$('#tilesNote').textContent='';return;}
+  if(!latest){for(const b of HOME_BLOCKS.slice(0,3))$('#tiles-'+b.k).innerHTML='';return;}
+  for(const blk of HOME_BLOCKS.slice(0,3)){
+  const el=$('#tiles-'+blk.k);
   const html=[];
-  for(const a of ASSETS){
+  const shown=blk.items.filter(k=>!hidden(k));
+  const mainSet=mainOf(blk,shown);
+  for(const a of blk.items.map(k=>ASSETS.find(x=>x.k===k))){
     if(hidden(a.k))continue;
     const both=S.tileSide==='both';
     const id=seriesId(a.k,a.src?S.tileSrc:null,both?'sell':S.tileSide);
@@ -555,18 +583,57 @@ async function renderHome(opt){
     const d=digitsOf(id);
     const prev=s?await prevDayValue(id,opt):null;
     if(g!==homeGen)return;
-    const cls=['tile','c-'+a.color];if(a.k==='usd')cls.push('hero');
+    const cls=['tile','c-'+a.color];if(a.k==='usd')cls.push('hero');if(!mainSet.has(a.k))cls.push('extra');
     html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
       <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
       <div class="t-val${buy?' both':''}">${!s?'—':buy?`${fmtNum(buy.value,d)}<i>/</i>${fmtNum(s.value,d)}`:fmtNum(s.value,d)}</div>
       <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div></button>`);
   }
   el.innerHTML=html.join('');
-  $('#tilesNote').hidden=!html.length;
+  setBlock(blk,shown.length);
+  }
   fitTiles();
   await renderEcon(g,opt);
-  $('#tilesNote').textContent=`USD, EUR: ${SRC[S.tileSrc].toLowerCase()}${S.tileSrc==='nbu'?'':' · '+(S.tileSide==='both'?'покупка / продажа':SIDE[S.tileSide].toLowerCase())}`;
+  // в шапке — какой курс на плитках: источник USD/EUR и покупка/продажа
+  const side=S.tileSide==='both'?'покупка / продажа':SIDE[S.tileSide].toLowerCase();
+  $('#cap-fx').textContent='· '+SRC[S.tileSrc].toLowerCase()+(S.tileSrc==='nbu'?'':', '+side);
+  $('#cap-crypto').textContent='· '+side;
 }
+// главные показатели блока (видны в свёрнутом): из main те, что включены, недостающие — первыми по порядку
+function mainOf(blk,shown){
+  if(!blk.main)return new Set(shown);
+  if(!blk.main.length)return new Set();
+  const m=blk.main.filter(k=>shown.includes(k));
+  for(const k of shown){if(m.length>=2)break;if(!m.includes(k))m.push(k);}
+  return new Set(m);
+}
+// блок: скрыт, если всё выключено; сворачивается всегда; раскрытие запоминается
+function setBlock(blk,n){
+  const c=$('#card-'+blk.k);c.hidden=!n;
+  const open=!!(S.homeOpen||{})[blk.k];c.classList.toggle('is-open',open);
+  c.classList.toggle('no-main',!!blk.main&&!blk.main.length);
+  c.querySelector('.chev').textContent=open?'▴':'▾';
+  if(blk.mark)markBlock(blk,open);
+}
+// «Ставки», «Инфляция»: значения, которые видел при последнем раскрытии; новые — стрелка ▲/▼ в шапке свёрнутого блока
+function markBlock(blk,open){
+  const c=$('#card-'+blk.k),ids=[...c.querySelectorAll('[data-asset]')].map(b=>b.dataset.asset);
+  const seen=Object.assign({},S.seen),was=seen[blk.k];
+  const now={};for(const id of ids){const l=latestOf(id);if(l)now[id]=l.value;}
+  let up=false,down=false;
+  if(was)for(const id of ids)if(id in was&&now[id]!==undefined&&now[id]!==was[id]){if(now[id]>was[id])up=true;else down=true;}
+  if(open||!was){seen[blk.k]=Object.assign({},was,now);S.seen=seen;saveS();up=down=false;}   // раскрыт или первый запуск — запомнить
+  let m=c.querySelector('.h-mark');
+  if(!m){m=document.createElement('span');m.className='h-mark';c.querySelector('.coll-h .grow').append(m);}
+  m.innerHTML=(up?'<span class="up">▲</span>':'')+(down?'<span class="down">▼</span>':'');
+  m.hidden=!(up||down);m.title=up||down?'Новые значения':'';
+}
+$('#s-home').addEventListener('click',e=>{const h=e.target.closest('.coll-h');if(!h)return;
+  const c=h.closest('.card');
+  const open=c.classList.contains('is-open');
+  if(e.target.closest('.info-btn')&&open)return;   // «i» у раскрытого — только пояснение
+  S.homeOpen=Object.assign({},S.homeOpen,{[h.dataset.k]:!open});saveS();
+  setBlock(HOME_BLOCKS.find(b=>b.k===h.dataset.k),c.querySelectorAll('[data-asset]').length);fitTiles();});
 // предыдущая точка ряда в daily/: {v, day}; для ставок со скачками — последнее другое значение и дата, с которой действует текущее
 async function prevPoint(id,opt){
   const s=latestOf(id);if(!s)return null;
@@ -586,7 +653,7 @@ async function prevPoint(id,opt){
 async function renderEcon(g,opt){
   for(const [gk,G] of Object.entries(ECON)){
     const items=G.items.filter(([id])=>latestOf(id)&&!hidden(id));
-    const card=$('#card-'+gk);card.hidden=!items.length;
+    const blk=HOME_BLOCKS.find(b=>b.k===gk),mainSet=mainOf(blk,items.map(i=>i[0]));
     const html=[];let lastDay='';
     for(const [id,name] of items){
       const s=latestOf(id),d=digitsOf(id),pp=isPct(s.unit),prev=await prevPoint(id,opt);
@@ -594,16 +661,17 @@ async function renderEcon(g,opt){
       const day=s.time.slice(0,10);if(day>lastDay)lastDay=day;
       const chg=prev?chgHTML(s.value,prev.v,d,false,pp):'<span>—</span>';
       if(gk==='fuel'){
-        html.push(`<button type="button" class="tile" data-group="${gk}" data-asset="${id}" data-sid="${id}">
-          <div class="t-name"><span>${name}</span></div><div class="t-val">${fmtNum(s.value,d)}</div><div class="t-chg">${chg}</div></button>`);
+        html.push(`<button type="button" class="tile${mainSet.has(id)?'':' extra'}" data-group="${gk}" data-asset="${id}" data-sid="${id}">
+          <div class="t-name"><span>${name}</span><span class="t-unit">${s.unit}</span></div><div class="t-val">${fmtNum(s.value,d)}</div><div class="t-chg">${chg}</div></button>`);
       }else{
         const sub=STEP.has(id)&&prev?`с ${fmtD(prev.since)}`:gk==='cpi'?'':MONTHLY.has(id)?fmtMon(day):fmtD(day);
-        html.push(`<button type="button" class="row" data-group="${gk}" data-asset="${id}" data-sid="${id}">
+        html.push(`<button type="button" class="row${mainSet.has(id)?'':' extra'}" data-group="${gk}" data-asset="${id}" data-sid="${id}">
           <div class="r-l"><div class="r-name">${name}</div>${sub?`<div class="r-sub">${sub}</div>`:''}</div>
           <div class="r-r"><div class="r-val">${fmtNum(s.value,d)}<small>${s.unit==='% годовых'?'%':s.unit}</small></div><div class="r-chg">${chg}</div></div></button>`);
       }
     }
     $('#rows-'+gk).innerHTML=html.join('');
+    setBlock(blk,items.length);
     fitTiles();
     const dl=$('#date-'+gk);if(dl)dl.textContent=lastDay?'· '+(gk==='cpi'?fmtMon(lastDay):fmtD(lastDay).slice(0,5)):'';
   }
