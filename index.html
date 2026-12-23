@@ -58,13 +58,13 @@
   .topbar{position:sticky; top:0; z-index:20; background:var(--primary); color:#fff; padding:18px 20px 0; border-radius:0 0 20px 20px;}
   @media (max-width:400px){ .topbar{padding-left:16px;} .topbar h1{font-size:calc(17px * min(var(--fs),1.05)); letter-spacing:0;} }
   :root[data-theme="dark"] .topbar{background:#2A3750;}
-  .topbar h1{margin:0; padding-right:100px; font-size:calc(18px * var(--fs)); font-weight:500; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .topbar .sub{font-size:calc(13px * var(--fs)); opacity:.78; margin-top:2px; padding-right:100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar h1{margin:0; padding-right:144px; font-size:calc(18px * var(--fs)); font-weight:500; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar .sub{font-size:calc(13px * var(--fs)); opacity:.78; margin-top:2px; padding-right:144px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .topbar .sub.stale{opacity:1; color:#FFD98A;}
   .tb-btn{position:absolute; right:56px; top:14px; width:38px; height:38px; border-radius:50%; border:none; background:rgba(255,255,255,.16); color:#fff; display:flex; align-items:center; justify-content:center; padding:0;}
   .tb-btn svg{width:21px; height:21px;}
   .tb-btn:disabled{opacity:.5;}
-  .tb-btn.gear{right:12px;} .tb-btn.gear.on{background:rgba(255,255,255,.34);}
+  .tb-btn.gear{right:12px;} .tb-btn.fold{right:100px;} .tb-btn.gear.on{background:rgba(255,255,255,.34);}
   .tabs{display:flex; gap:4px; margin:12px -6px 0; padding:0 0 10px;}
   .tabs button{flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
   .tabs button.on{background:#fff; color:#3E4E6B; font-weight:600;}
@@ -81,21 +81,14 @@
 
   .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
   @media (min-width:560px){ .tiles{grid-template-columns:repeat(3,1fr);} }
-  .tile{position:relative; text-align:left; background:var(--bg); border:1px solid var(--pline); border-top:5px solid var(--stripe); border-radius:var(--radius-sm); padding:8px 12px 10px; color:var(--ink); min-width:0;}
-  .tile.c-gold{border-top-color:var(--gold);} .tile.c-green{border-top-color:var(--green);} .tile.c-silver{border-top-color:var(--silver);}
-  .tile.hero{background:var(--primary); border-color:var(--primary); border-top-color:var(--gold); color:#fff;}
+  .tile{position:relative; text-align:left; background:var(--bg); border:1px solid var(--pline); border-radius:var(--radius-sm); padding:10px 12px; color:var(--ink); min-width:0;}
   .tile .t-name{font-size:calc(13px * var(--fs)); font-weight:600; color:var(--accent-ink); display:flex; justify-content:space-between; gap:6px;}
   .tile .t-unit{font-weight:400; color:var(--ink-soft); font-size:calc(13px * var(--fs)); white-space:nowrap;}
   .tile .t-val{font-size:calc(20px * (1 + (var(--fs) - 1) * .5)); font-weight:600; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .tile .t-val.both{font-size:calc(16px * (1 + (var(--fs) - 1) * .5)); margin-top:7px; margin-bottom:1px;}
   .tile .t-val.both i{font-style:normal; color:var(--ink-soft); font-weight:400; margin:0 3px;}
-  .tile.hero .t-val.both i{color:#fff; opacity:.7;}
   .tile .t-chg{font-size:calc(13px * var(--fs)); margin-top:2px; white-space:nowrap; color:var(--ink-soft);}
-  .tile.hero .t-name, .tile.hero .t-unit, .tile.hero .t-chg{color:#fff; opacity:.92;}
   .up{color:var(--pos-ink) !important;} .down{color:var(--danger-ink) !important;}
-  .tile.hero .up, .tile.hero .down{opacity:1;}
-  :root:not([data-theme="dark"]) .tile.hero .up{color:#B8F0CC !important;}
-  :root:not([data-theme="dark"]) .tile.hero .down{color:#FFC2B8 !important;}
   .rows{display:flex; flex-direction:column;}
   .row{display:flex; align-items:center; gap:10px; width:100%; background:transparent; border:none; border-bottom:1px solid var(--border); padding:9px 0; color:var(--ink); text-align:left;}
   .row:last-child{border-bottom:none; padding-bottom:2px;}
@@ -106,6 +99,10 @@
   .row .r-val{font-size:calc(17px * (1 + (var(--fs) - 1) * .5)); font-weight:600; white-space:nowrap;}
   .row .r-val small{font-size:calc(13px * var(--fs)); font-weight:400; color:var(--ink-soft); margin-left:3px;}
   .card-date{font-size:calc(13px * var(--fs)); color:var(--ink-soft); font-weight:400; text-transform:none; letter-spacing:0;}
+  .t-bar{margin-top:6px; padding-top:6px; border-top:1px solid var(--border);}
+  .t-bar-l{font-size:calc(13px * var(--fs)); color:var(--ink-soft);}
+  .t-bar-v{font-size:calc(15px * var(--fs)); font-weight:600; margin-top:1px; white-space:nowrap; overflow:hidden;}
+  .t-bar-v i{font-style:normal; font-weight:400; color:var(--ink-soft); margin:0 3px;}
   .tiles-note{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin-top:10px;}
 
   .seg{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;}
@@ -153,7 +150,7 @@
   .card.coll:not(.is-open){border-left-color:var(--wline);}
   .coll-h{cursor:pointer; user-select:none; margin:0 !important; min-height:28px;}
   .card.coll.is-open .coll-h{margin-bottom:12px !important;}
-  .coll-h .chev{color:var(--accent-ink); font-size:calc(22px * var(--fs)); line-height:1; margin-left:8px; font-weight:700;}
+  .coll-h .chev{color:var(--accent-ink); font-size:calc(22px * var(--fs)); line-height:1; margin-left:16px; font-weight:700;}
   .coll-h:active .chev{opacity:.5;}
   .card.coll:not(.is-open) .coll-body{display:none;}
   .chk-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:calc(14px * var(--fs)); cursor:pointer;}
@@ -182,6 +179,7 @@
 <body>
 <div class="topbar">
   <button type="button" class="tb-btn gear" id="gearBtn" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button type="button" class="tb-btn fold" id="foldBtn" aria-label="Раскрыть все" title="Раскрыть все"></button>
   <button type="button" class="tb-btn" id="refreshBtn" aria-label="Обновить данные" title="Обновить данные"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   <h1>Курсы</h1>
   <div class="sub" id="sub">Загрузка…</div>
@@ -201,11 +199,11 @@
   </section>
   <section class="card hcoll" id="card-metal" data-k="metal">
     <h2 class="coll-h" data-k="metal"><span class="grow">Металлы</span><button type="button" class="info-btn" data-info="info-metal" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
-    <p class="card-info" id="info-metal" hidden>Учётная цена НБУ, грн за грамм. Изменение — к прошлому дню.</p>
+    <p class="card-info" id="info-metal" hidden>Учётная цена НБУ, грн за грамм; изменение — к прошлому дню. «Слиток 10 г» — цена ПриватБанка за грамм нового слитка (I категория): банк покупает / продаёт.</p>
     <div class="tiles" id="tiles-metal"></div>
   </section>
   <section class="card hcoll" id="card-crypto" data-k="crypto">
-    <h2 class="coll-h" data-k="crypto"><span class="grow">Крипта <span class="card-date" id="cap-crypto"></span></span><button type="button" class="info-btn" data-info="info-crypto" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <h2 class="coll-h" data-k="crypto"><span class="grow">Крипта</span><button type="button" class="info-btn" data-info="info-crypto" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
     <p class="card-info" id="info-crypto" hidden>Курс на бирже в долларах. Изменение — к значению 24 часа назад. Покупка или продажа — в шапке блока, меняется в настройках → «Плитки». Разница между покупкой и продажей на бирже — центы, поэтому при «Оба» показывается одно число (продажа).</p>
     <div class="tiles" id="tiles-crypto"></div>
   </section>
@@ -289,7 +287,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.13', APP_DATE='23.12.2026';
+const APP_VERSION='1.14', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -343,16 +341,27 @@ const SPARSE=new Set(['ovdp-1y']);                                // тольк�
 const STEP=new Set(['key-rate']);                                 // меняется скачками — изменение «с даты»
 const NBU_ONLY=new Set(['gold','silver','pln','gbp','chf','cny']);
 const SRC={card:'Карта',cash:'Касса',nbu:'НБУ'};
+const MSRC={nbu:'НБУ',bank:'Слиток'};   // золото и серебро: учётная цена НБУ или слиток 10 г ПриватБанка
+const BANK_ITEMS=[['gold-bank','Золото, слиток'],['silver-bank','Серебро, слиток']];
+// источники для графика: валюты — карта/касса/НБУ; металлы — НБУ/слиток (если слиток есть в данных и не выключен)
+function srcsOf(a){
+  if(!a)return null;
+  if(a.src)return SRC;
+  if((a.k==='gold'||a.k==='silver')&&(!latest||latestOf(a.k+'-bank-sell'))&&!hidden(a.k+'-bank'))return MSRC;
+  return null;
+}
+const srcOf=a=>{const m=srcsOf(a);return m?(S.src in m?S.src:Object.keys(m)[0]):null;};
 const SIDE={buy:'Покупка',sell:'Продажа'};
 const PERIODS=[{k:'1',l:'1 д',days:1},{k:'7',l:'7 д',days:7},{k:'30',l:'30 д',days:30},{k:'90',l:'3 мес',days:92},{k:'365',l:'Год',days:366},{k:'all',l:'Всё',days:0}];
 const DIGITS={'btc-buy':0,'btc-sell':0,'usdt-buy':4,'usdt-sell':4,'cpi-yoy':1,'cpi-mom':1};
 function seriesId(a,src,side){
+  if((a==='gold'||a==='silver')&&src==='bank')return `${a}-bank-${side}`;   // слиток 10 г ПриватБанка
   if(NBU_ONLY.has(a))return a+'-nbu';
   if(a==='usd'||a==='eur')return src==='nbu'?a+'-nbu':`${a}-${src}-${side}`;
   return `${a}-${side}`;
 }
 // в hourly/ пишутся только карта, касса и крипта; остальное (НБУ, металлы, топливо, ставки, инфляция) — только daily/
-const isDailyOnly=id=>!(/-(card|cash)-/.test(id)||/^(btc|eth|usdt)-/.test(id));
+const isDailyOnly=id=>!(/-(card|cash|bank)-/.test(id)||/^(btc|eth|usdt)-/.test(id));
 const isPct=u=>/%/.test(u||'');
 const gapFor=id=>MONTHLY.has(id)?45*864e5:SPARSE.has(id)?70*864e5:7*864e5;   // больше — разрыв линии
 // периоды: помесячные — от 3 мес; топливо и ставки — без «1 д»
@@ -554,8 +563,8 @@ function renderHead(){
   if(!latest){sub.textContent=netFail?'Нет данных · нет связи':'Загрузка…';sub.classList.toggle('stale',netFail);
     box.hidden=!netFail;box.textContent='Данных пока нет. Подключитесь к интернету и нажмите «Обновить».';}
   else{
-    const t=fmtDT(updatedMs());
-    sub.textContent=isStale()?`Данные устарели · ${t}`:`Обновлено ${t}`;sub.classList.toggle('stale',isStale());
+    const t=fmtDT(updatedMs()),ts=fmtDM(updatedMs());   // в шапке — без года, чтобы помещалось время
+    sub.textContent=isStale()?`Данные устарели · ${ts}`:`Обновлено ${ts}`;sub.classList.toggle('stale',isStale());
     box.hidden=!isStale();box.textContent=`Данные устарели. Последнее обновление: ${t}`;
   }
   if(S.tab==='svc'){sub.textContent='Настройки';sub.classList.remove('stale');}
@@ -569,6 +578,10 @@ let homeGen=0;
 async function renderHome(opt){
   const g=++homeGen;
   renderHead();
+  // в шапке — какой курс на плитках: источник USD/EUR и покупка/продажа
+  const side=SIDE[S.tileSide==='both'?'sell':S.tileSide].toLowerCase();
+  // при двух числах («Оба») покупка/продажа не подписывается — видно по плитке
+  $('#cap-fx').textContent='· '+SRC[S.tileSrc].toLowerCase()+(S.tileSrc==='nbu'||S.tileSide==='both'?'':', '+side);
   if(!latest){for(const b of HOME_BLOCKS.slice(0,3))$('#tiles-'+b.k).innerHTML='';return;}
   for(const blk of HOME_BLOCKS.slice(0,3)){
   const el=$('#tiles-'+blk.k);
@@ -585,21 +598,17 @@ async function renderHome(opt){
     const d=digitsOf(id);
     const prev=s?await prevDayValue(id,opt):null;
     if(g!==homeGen)return;
-    const cls=['tile','c-'+a.color];if(a.k==='usd')cls.push('hero');if(!mainSet.has(a.k))cls.push('extra');
+    const cls=['tile','c-'+a.color];if(!mainSet.has(a.k))cls.push('extra');
     html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
       <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
       <div class="t-val${buy?' both':''}">${!s?'—':buy?`${fmtNum(buy.value,d)}<i>/</i>${fmtNum(s.value,d)}`:fmtNum(s.value,d)}</div>
-      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div></button>`);
+      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div>${barHTML(a.k)}</button>`);
   }
   el.innerHTML=html.join('');
   setBlock(blk,shown.length);
   }
   fitTiles();
   await renderEcon(g,opt);
-  // в шапке — какой курс на плитках: источник USD/EUR и покупка/продажа
-  const side=S.tileSide==='both'?'покупка / продажа':SIDE[S.tileSide].toLowerCase();
-  $('#cap-fx').textContent='· '+SRC[S.tileSrc].toLowerCase()+(S.tileSrc==='nbu'?'':', '+side);
-  $('#cap-crypto').textContent='· '+(S.tileSide==='both'?'продажа':side);
 }
 // главные показатели блока (видны в свёрнутом): из main те, что включены, недостающие — первыми по порядку
 function mainOf(blk,shown){
@@ -616,6 +625,7 @@ function setBlock(blk,n){
   c.classList.toggle('no-main',!!blk.main&&!blk.main.length);
   c.querySelector('.chev').textContent=open?'▴':'▾';
   if(blk.mark)markBlock(blk,open);
+  renderFold();
 }
 // «Ставки», «Инфляция»: значения, которые видел при последнем раскрытии; новые — стрелка ▲/▼ в шапке свёрнутого блока
 function markBlock(blk,open){
@@ -680,8 +690,15 @@ async function renderEcon(g,opt){
 }
 for(const gk of Object.keys(ECON))$('#rows-'+gk).addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(!b)return;
   S.group=b.dataset.group;S.asset=b.dataset.asset;saveS();showTab('chart');});
+// золото, серебро: строка «Слиток 10 г: покупка / продажа» (ПриватБанк), если есть в данных и не выключена
+function barHTML(k){
+  if((k!=='gold'&&k!=='silver')||hidden(k+'-bank'))return '';
+  const b=latestOf(k+'-bank-buy'),sl=latestOf(k+'-bank-sell');if(!b&&!sl)return '';
+  const f=x=>x?fmtNum(x.value,2):'—';
+  return `<div class="t-bar"><div class="t-bar-l">Слиток 10 г</div><div class="t-bar-v">${f(b)}<i>/</i>${f(sl)}</div></div>`;
+}
 // длинные числа («Оба», крупный шрифт) — уменьшить, чтобы не обрезались
-function fitTiles(){for(const v of document.querySelectorAll('#tiles .t-val,#tiles .t-chg,#rows-fuel .t-val,#rows-fuel .t-chg,.row .r-val,.row .r-chg')){v.style.fontSize='';
+function fitTiles(){for(const v of document.querySelectorAll('#tiles .t-bar-v,#tiles .t-val,#tiles .t-chg,#rows-fuel .t-val,#rows-fuel .t-chg,.row .r-val,.row .r-chg')){v.style.fontSize='';
   let f=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&f>11){f-=0.5;v.style.fontSize=f+'px';}}}
 addEventListener('resize',()=>{if(!$('#s-home').hidden)fitTiles();});
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
@@ -702,7 +719,7 @@ function chartSel(){
   const items=groupItems(gk);
   const key=items.some(i=>i[0]===S.asset)?S.asset:(items[0]||[ASSETS[0].k])[0];
   const a=gk==='kursy'?(ASSETS.find(x=>x.k===key)||ASSETS[0]):null;
-  const id=a?seriesId(a.k,S.src,S.side):key;
+  const id=a?seriesId(a.k,srcOf(a),S.side):key;
   const pers=periodsFor(id),per=pers.includes(S.per)?S.per:(pers.includes('365')?'365':pers[0]);
   return {gk,items,key,a,id,per,pers};
 }
@@ -711,8 +728,9 @@ function renderChartControls(){
   const groups=GROUPS.filter(([k])=>groupItems(k).length);
   $('#segGroup').hidden=groups.length<2;segHTML($('#segGroup'),groups,c.gk,'v');
   segHTML($('#segAsset'),c.items,c.key,'v');
-  $('#segSrc').hidden=!(a&&a.src);if(a&&a.src)segHTML($('#segSrc'),Object.entries(SRC),S.src,'v');
-  const sideOn=a&&a.side&&!(a.src&&S.src==='nbu');
+  const srcs=srcsOf(a),src=srcOf(a);
+  $('#segSrc').hidden=!srcs;if(srcs)segHTML($('#segSrc'),Object.entries(srcs),src,'v');
+  const sideOn=a&&((a.side&&!(a.src&&src==='nbu'))||src==='bank');
   $('#segSide').hidden=!sideOn;if(sideOn)segHTML($('#segSide'),Object.entries(SIDE),S.side,'v');
   segHTML($('#segPer'),PERIODS.filter(p=>c.pers.includes(p.k)).map(p=>[p.k,p.l]),c.per,'v');
   return c;
@@ -737,9 +755,10 @@ async function renderChart(opt){
   const useDaily=isDailyOnly(id)||P.k==='all'||P.days>HOURLY_MAX_DAYS;
   const how=MONTHLY.has(id)?'По месяцам: точка на 1-е число месяца, к которому относятся данные; без промежуточных значений.'
     :SPARSE.has(id)?'Только дни аукционов — точки соединены линией.'
+    :/-bank-/.test(id)?'Слиток 10 г ПриватБанка, грн за грамм. 1 и 7 дней — по часам, месяц и больше — по дням. История — с 23.12.2026.'
     :c.gk==='fuel'?'По рабочим дням.':c.gk==='rates'?'По дням.'
     :`${useDaily?'По дням (курс закрытия дня).':'По часам.'} 1 и 7 дней — по часам (дни без почасовых данных — по закрытию дня), месяц и больше — по дням; НБУ и металлы — всегда по дням. У каждого курса своё начало: НБУ — с 2015, касса — с 2020, крипта — с конца 2024, карта — с 20.12.2026.`;
-  $('#infoChart').innerHTML=`${how} Пропуски в данных — разрыв линии.${pp?' Изменение — в процентных пунктах (п.п.).':''} Наведите или нажмите на линию — значение и дата.<br>Источник: ${m.source||'—'}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
+  $('#infoChart').innerHTML=`${how} Пропуски в данных — разрыв линии.${pp?' Изменение — в процентных пунктах (п.п.).':''} Наведите или нажмите на линию — значение и дата.<br>Источник: ${(m.source||'—').replace(/-металлы$/,'')}. Обновлено: ${latest?fmtDT(updatedMs()):'—'}.`;
   const pts=await seriesPoints(id,c.per,opt);
   if(g!==chartGen)return;
   CH={id,pts,d,unit:s?unitLabel(s.unit):'',range:pts.range||null};
@@ -864,11 +883,14 @@ function renderSvc(){
     return `<button type="button" class="swatch" data-c="${i?c:''}" title="${n}" aria-label="${n}" aria-pressed="${on}" style="background:${c}">${on?tick:''}</button>`;}).join('');
   $('#bgColor').value=cur||def;
   $('#selTileSrc').value=S.tileSrc;$('#selTileSide').value=S.tileSide;
-  const grp=[['Курсы',ASSETS.map(a=>[a.k,a.name])],...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
+  const kursy=ASSETS.map(a=>[a.k,a.name]),si=kursy.findIndex(x=>x[0]==='silver')+1;
+  kursy.splice(si,0,...BANK_ITEMS.filter(([k])=>!latest||latestOf(k+'-sell')));
+  const grp=[['Курсы',kursy],...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
   $('#showBox').innerHTML=grp.map(([n,items])=>`<div class="set-title">${n}</div>${
     items.map(([k,l])=>`<label class="chk-row"><span>${l}</span><input type="checkbox" data-v="${k}" ${hidden(k)?'':'checked'}></label>`).join('')}`).join('');
   document.querySelectorAll('#s-svc .card.coll').forEach(c=>c.classList.toggle('is-open',!!(S.open||{})[c.dataset.k]));
   document.querySelectorAll('#s-svc .coll-h .chev').forEach(c=>c.textContent=c.closest('.card').classList.contains('is-open')?'▴':'▾');
+  renderFold();
   // строки о состоянии данных, затем версия, авторство — последней строкой
   $('#aboutBox').innerHTML=`<div>Курсы валют, металлов и криптовалют, цены на топливо, ставки и инфляция. Данные собирает бот «Мониторинг».</div><div class="ab-state" id="dataInfo"></div><div>Версия ${APP_VERSION} от ${APP_DATE}</div><div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
   renderHead();
@@ -905,10 +927,28 @@ function showTab(t){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $('#gearBtn').classList.toggle('on',t==='svc');$('#gearBtn').setAttribute('aria-pressed',String(t==='svc'));
   for(const k of ['home','chart','svc'])$('#s-'+k).hidden=k!==t;
+  renderFold();
   scrollTo(0,0);
   return render();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);});
+// кнопка в шапке: раскрыть все блоки экрана (если хоть один свёрнут) или свернуть все; на графике её нет
+const FOLD_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>';
+const FOLD_CLOSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5"/><path d="M7 18l5-5 5 5"/></svg>';
+const foldCards=()=>S.tab==='svc'?[...document.querySelectorAll('#s-svc .card.coll')]:[...document.querySelectorAll('#s-home .card.hcoll')].filter(c=>!c.hidden);
+function renderFold(){
+  const b=$('#foldBtn');b.hidden=S.tab==='chart';if(b.hidden)return;
+  const anyClosed=foldCards().some(c=>!c.classList.contains('is-open'));
+  b.innerHTML=anyClosed?FOLD_OPEN:FOLD_CLOSE;
+  const t=anyClosed?'Раскрыть все':'Свернуть все';b.title=t;b.setAttribute('aria-label',t);
+}
+$('#foldBtn').addEventListener('click',()=>{
+  const open=foldCards().some(c=>!c.classList.contains('is-open')),key=S.tab==='svc'?'open':'homeOpen',st={};
+  foldCards().forEach(c=>st[c.dataset.k]=open);
+  S[key]=Object.assign({},S[key],st);saveS();
+  if(S.tab==='svc')renderSvc();else{HOME_BLOCKS.forEach(b=>{const c=$('#card-'+b.k);if(!c.hidden)setBlock(b,c.querySelectorAll('[data-asset]').length);});fitTiles();}
+  renderFold();
+});
 // шестерня: открыть настройки; повторное нажатие — вернуться, где был
 $('#gearBtn').addEventListener('click',()=>showTab(S.tab==='svc'?(S.lastTab||'home'):'svc'));
 
