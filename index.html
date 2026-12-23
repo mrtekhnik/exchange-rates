@@ -32,6 +32,22 @@
     --tile-bg:#232D3C;
     --grid:#2B3442; --line:#A9BEE8;
   }
+  /* настройки вида (значения как в «Личных накоплениях») */
+  :root{--h2:13.5px; --sh:none;}
+  :root[data-contrast="high"]{--ink:#121B26; --ink-soft:#3C4859; --ink-faint:#454F5E;}
+  :root[data-contrast="max"]{--ink:#000; --ink-soft:#1C2430; --ink-faint:#2A3340;}
+  :root[data-theme="dark"][data-contrast="high"]{--ink:#F5F7FA; --ink-soft:#CCD4E0; --ink-faint:#B6C0CE;}
+  :root[data-theme="dark"][data-contrast="max"]{--ink:#fff; --ink-soft:#E8EDF4; --ink-faint:#D4DBE5;}
+  :root[data-wc="high"]{--border:#B2BCC9; --wline:#8C9CB5; --pline:#8C9CB5;}
+  :root[data-wc="max"]{--border:#9AA5B4; --wline:#6F819E; --pline:#6F819E;}
+  :root[data-theme="dark"][data-wc="high"]{--border:#46526A; --wline:#7388B0; --pline:#7A8CB0;}
+  :root[data-theme="dark"][data-wc="max"]{--border:#53607A; --wline:#9AAED2; --pline:#9DB0D2;}
+  :root[data-shadow="s1"]{--sh:0 1px 3px rgba(20,30,50,.12);}
+  :root[data-shadow="s2"]{--sh:0 3px 10px rgba(20,30,50,.18);}
+  :root[data-shadow="s3"]{--sh:0 6px 18px rgba(20,30,50,.30);}
+  :root[data-theme="dark"][data-shadow="s1"]{--sh:0 1px 4px rgba(0,0,0,.45);}
+  :root[data-theme="dark"][data-shadow="s2"]{--sh:0 3px 10px rgba(0,0,0,.6);}
+  :root[data-theme="dark"][data-shadow="s3"]{--sh:0 6px 18px rgba(0,0,0,.8);}
   *{box-sizing:border-box;}
   [hidden]{display:none !important;}
   html,body{margin:0;padding:0;}
@@ -42,19 +58,20 @@
   .topbar{position:sticky; top:0; z-index:20; background:var(--primary); color:#fff; padding:18px 20px 0; border-radius:0 0 20px 20px;}
   @media (max-width:400px){ .topbar{padding-left:16px;} .topbar h1{font-size:calc(17px * min(var(--fs),1.05)); letter-spacing:0;} }
   :root[data-theme="dark"] .topbar{background:#2A3750;}
-  .topbar h1{margin:0; padding-right:52px; font-size:calc(18px * var(--fs)); font-weight:500; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .topbar .sub{font-size:calc(13px * var(--fs)); opacity:.78; margin-top:2px; padding-right:52px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar h1{margin:0; padding-right:100px; font-size:calc(18px * var(--fs)); font-weight:500; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar .sub{font-size:calc(13px * var(--fs)); opacity:.78; margin-top:2px; padding-right:100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .topbar .sub.stale{opacity:1; color:#FFD98A;}
-  .tb-btn{position:absolute; right:12px; top:14px; width:38px; height:38px; border-radius:50%; border:none; background:rgba(255,255,255,.16); color:#fff; display:flex; align-items:center; justify-content:center; padding:0;}
+  .tb-btn{position:absolute; right:56px; top:14px; width:38px; height:38px; border-radius:50%; border:none; background:rgba(255,255,255,.16); color:#fff; display:flex; align-items:center; justify-content:center; padding:0;}
   .tb-btn svg{width:21px; height:21px;}
   .tb-btn:disabled{opacity:.5;}
+  .tb-btn.gear{right:12px;} .tb-btn.gear.on{background:rgba(255,255,255,.34);}
   .tabs{display:flex; gap:4px; margin:12px -6px 0; padding:0 0 10px;}
   .tabs button{flex:1; border:none; background:transparent; color:rgba(255,255,255,.78); padding:8px 4px; border-radius:var(--radius-sm); font-size:calc(14px * var(--fs)); font-weight:500;}
   .tabs button.on{background:rgba(255,255,255,.18); color:#fff;}
 
   .screen{padding:16px 16px 90px; max-width:720px; margin:0 auto;}
-  .card{background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; border:1px solid var(--border); border-left:5px solid var(--primary);}
-  .card h2{font-size:calc(13.5px * var(--fs)); font-weight:600; color:var(--accent-ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
+  .card{background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; border:1px solid var(--border); border-left:5px solid var(--primary); box-shadow:var(--sh);}
+  .card h2{font-size:calc(var(--h2) * var(--fs)); font-weight:600; color:var(--accent-ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
   .card h2 .grow{flex:1;}
   .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid var(--pline); border-radius:50%; position:relative; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
   .info-btn[aria-expanded="true"]{color:var(--ink); border-color:var(--ink-soft);}
@@ -92,11 +109,6 @@
   .row .r-val{font-size:calc(17px * (1 + (var(--fs) - 1) * .5)); font-weight:600; white-space:nowrap;}
   .row .r-val small{font-size:calc(13px * var(--fs)); font-weight:400; color:var(--ink-soft); margin-left:3px;}
   .card-date{font-size:calc(13px * var(--fs)); color:var(--ink-soft); font-weight:400; text-transform:none; letter-spacing:0;}
-  .seg.toggles button{flex:0 0 auto; padding:6px 11px;}
-  .set-group{padding:8px 0 4px; border-bottom:1px solid var(--border);}
-  .set-group:last-child{border-bottom:none;}
-  .set-group .g-name{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin-bottom:6px;}
-  .set-group .seg{margin-bottom:4px;}
   .tiles-note{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin-top:10px;}
 
   .seg{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;}
@@ -131,6 +143,25 @@
   .set-row .seg button{flex:0 0 auto; padding:7px 10px;}
   .btn{display:block; width:100%; padding:11px; border-radius:var(--radius-sm); border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font-size:calc(14.5px * var(--fs)); font-weight:500; margin-top:8px;}
   .btn:active{opacity:.85;}
+  .set-row select{width:min(48%,190px); flex:0 0 auto; padding:8px 10px; border-radius:var(--radius-sm); border:1px solid var(--pline); background:var(--bg); color:var(--ink); font-size:calc(14px * var(--fs)); font-family:inherit; min-height:36px;}
+  .set-title{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin:12px 0 8px;}
+  .swatches{display:flex; flex-wrap:wrap; gap:10px;}
+  .swatch{width:40px; height:40px; border-radius:50%; border:1px solid var(--pline); padding:0; display:flex; align-items:center; justify-content:center; color:var(--accent-ink);}
+  .swatch[aria-pressed="true"]{border:3px solid var(--accent-ink);}
+  .swatch svg{width:20px; height:20px;}
+  .bg-own{display:flex; gap:8px; align-items:center;}
+  .bg-own input[type=color]{width:48px; height:38px; padding:2px; border-radius:8px; border:1px solid var(--pline); background:var(--surface);}
+  .bg-own .btn{width:auto; margin:0; padding:8px 12px;}
+  /* сворачиваемые группы настроек: раскрытая — полоса слева --primary, свёрнутая — светлее (--wline), как в «Накоплениях» */
+  .card.coll:not(.is-open){border-left-color:var(--wline);}
+  .coll-h{cursor:pointer; user-select:none; margin:0 !important; min-height:28px;}
+  .card.coll.is-open .coll-h{margin-bottom:12px !important;}
+  .coll-h .chev{color:var(--accent-ink); font-size:calc(22px * var(--fs)); line-height:1; margin-left:8px; font-weight:700;}
+  .coll-h:active .chev{opacity:.5;}
+  .card.coll:not(.is-open) .coll-body{display:none;}
+  .chk-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:calc(14px * var(--fs)); cursor:pointer;}
+  .chk-row:last-child{border-bottom:none;}
+  .chk-row input{width:22px; height:22px; margin:0; accent-color:var(--primary); flex:0 0 auto;}
   .about{font-size:calc(13.5px * var(--fs)); color:var(--ink-soft); line-height:1.6;}
   .about .copy{margin-top:8px; font-size:calc(13px * var(--fs));}
 
@@ -143,13 +174,13 @@
 </head>
 <body>
 <div class="topbar">
+  <button type="button" class="tb-btn gear" id="gearBtn" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button type="button" class="tb-btn" id="refreshBtn" aria-label="Обновить данные" title="Обновить данные"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   <h1>Курсы</h1>
   <div class="sub" id="sub">Загрузка…</div>
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="home" class="on">Главная</button>
     <button type="button" data-tab="chart">График</button>
-    <button type="button" data-tab="svc">Сервис</button>
   </nav>
 </div>
 
@@ -197,31 +228,49 @@
 </main>
 
 <main id="s-svc" class="screen" hidden>
-  <section class="card">
-    <h2>Вид</h2>
-    <div class="set-row"><span>Тема</span><div class="seg" id="segTheme"></div></div>
-    <div class="set-row"><span>Шрифт</span><div class="seg" id="segFont"></div></div>
+  <section class="card coll" data-k="view">
+    <h2 class="coll-h" data-k="view"><span class="grow">Вид</span><button type="button" class="info-btn" data-info="infoView" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="coll-body">
+    <p class="card-info" id="infoView" hidden>Как в «Личных накоплениях». Контраст окон — линии карточек, кнопок и плиток. Фон запоминается отдельно для светлой и тёмной темы.</p>
+    <div class="set-row"><span>Тема</span><select id="selTheme" aria-label="Тема"><option value="auto">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+    <div class="set-row"><span>Размер текста</span><select id="selFont" aria-label="Размер текста"><option value="0.9">Мелкий</option><option value="1">Обычный</option><option value="1.1">Увеличенный</option><option value="1.2">Крупный</option></select></div>
+    <div class="set-row"><span>Заголовки</span><select id="selHead" aria-label="Заголовки"><option value="small">Мелкие</option><option value="medium">Обычные</option><option value="h1">Увеличенные</option><option value="h2">Большие</option><option value="large">Крупные</option></select></div>
+    <div class="set-row"><span>Контраст текста</span><select id="selContrast" aria-label="Контраст текста"><option value="normal">Обычный</option><option value="high">Повышенный</option><option value="max">Максимальный</option></select></div>
+    <div class="set-row"><span>Контраст окон</span><select id="selWc" aria-label="Контраст окон"><option value="normal">Обычный</option><option value="high">Повышенный</option><option value="max">Максимальный</option></select></div>
+    <div class="set-row"><span>Тень окон</span><select id="selShadow" aria-label="Тень окон"><option value="none">Нет</option><option value="s1">Слабая</option><option value="s2">Средняя</option><option value="s3">Сильная</option></select></div>
+    <div class="set-title">Фон</div>
+    <div class="swatches" id="bgSwatches"></div>
+    <div class="set-row" style="border-bottom:none; margin-top:6px;"><span>Свой цвет</span><span class="bg-own"><input type="color" id="bgColor" aria-label="Свой цвет фона"><button type="button" class="btn" id="bgReset">Сбросить</button></span></div>
+    </div>
   </section>
-  <section class="card">
-    <h2><span class="grow">Плитки</span><button type="button" class="info-btn" data-info="infoTiles" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+  <section class="card coll" data-k="tiles">
+    <h2 class="coll-h" data-k="tiles"><span class="grow">Плитки</span><button type="button" class="info-btn" data-info="infoTiles" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="coll-body">
     <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка, продажа или оба курса — и для крипты. При «Оба» изменение за сутки — по продаже.</p>
-    <div class="set-row"><span>USD, EUR</span><div class="seg" id="segTileSrc"></div></div>
-    <div class="set-row"><span>Курс</span><div class="seg" id="segTileSide"></div></div>
+    <div class="set-row"><span>USD, EUR</span><select id="selTileSrc" aria-label="USD, EUR"><option value="card">Карта</option><option value="cash">Касса</option><option value="nbu">НБУ</option></select></div>
+    <div class="set-row"><span>Курс</span><select id="selTileSide" aria-label="Курс"><option value="buy">Покупка</option><option value="sell">Продажа</option><option value="both">Оба</option></select></div>
+    </div>
   </section>
-  <section class="card">
-    <h2><span class="grow">Показывать</span><button type="button" class="info-btn" data-info="infoShow" aria-expanded="false" aria-label="Пояснение">i</button></h2>
+  <section class="card coll" data-k="show">
+    <h2 class="coll-h" data-k="show"><span class="grow">Показывать</span><button type="button" class="info-btn" data-info="infoShow" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="coll-body">
     <p class="card-info" id="infoShow" hidden>Выключенные ряды не показываются на главной и в списке графиков. Блок, в котором всё выключено, скрывается.</p>
     <div id="showBox"></div>
+    </div>
   </section>
-  <section class="card">
-    <h2>Данные</h2>
+  <section class="card coll" data-k="data">
+    <h2 class="coll-h" data-k="data"><span class="grow">Данные</span><span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="coll-body">
     <div class="about" id="dataInfo"></div>
     <button type="button" class="btn" id="svcRefresh">Обновить данные</button>
+    </div>
   </section>
-  <section class="card">
-    <h2>О приложении</h2>
+  <section class="card coll" data-k="about">
+    <h2 class="coll-h" data-k="about"><span class="grow">О приложении</span><span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="coll-body">
     <div class="about" id="aboutBox"></div>
     <button type="button" class="btn" id="checkUpdBtn">Проверить обновления</button>
+    </div>
   </section>
 </main>
 
@@ -230,7 +279,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.8', APP_DATE='23.12.2026';
+const APP_VERSION='1.9', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -242,7 +291,7 @@ const LS='kursy-';
 const $=s=>document.querySelector(s);
 
 /* ---------- настройки ---------- */
-const DEF={theme:'auto',fs:1,tab:'home',group:'kursy',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
+const DEF={open:{},lastTab:'home',theme:'auto',fs:1,head:'medium',contrast:'normal',wc:'normal',shadow:'none',bgLight:'',bgDark:'',tab:'home',group:'kursy',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS+'settings')||'{}'));}catch(e){}
 const saveS=()=>{try{localStorage.setItem(LS+'settings',JSON.stringify(S));}catch(e){}};
@@ -490,6 +539,7 @@ function renderHead(){
     sub.textContent=isStale()?`Данные устарели · ${t}`:`Обновлено ${t}`;sub.classList.toggle('stale',isStale());
     box.hidden=!isStale();box.textContent=`Данные устарели. Последнее обновление: ${t}`;
   }
+  if(S.tab==='svc'){sub.textContent='Настройки';sub.classList.remove('stale');}
   const lastCheck=+lsGet('lastCheck')||0;
   $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки. Нажмите плитку, чтобы открыть график.`;
   $('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
@@ -722,30 +772,63 @@ cw.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip();});
 let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$('#s-chart').hidden)drawChart();},120);});
 
 /* ---------- сервис ---------- */
+// наборы фонов и размеры заголовков — как в «Личных накоплениях»
+const BG_PRESETS={
+  light:[['#F2F4F7','Серо-голубой'],['#EAF0F8','Голубой'],['#F5F1E8','Тёплый'],['#EAF4EF','Мятный'],['#F0EEF8','Лавандовый'],['#E4E7EC','Серый']],
+  dark:[['#10151B','Графит'],['#000000','Чёрный'],['#0B1426','Тёмно-синий'],['#0E1A16','Тёмно-зелёный'],['#17121F','Тёмно-фиолетовый'],['#1C1C1E','Серый']],
+};
+const HEAD_SIZES={small:11.5,medium:13.5,h1:14.2,h2:14.9,large:15.5};
+const isDark=()=>S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 function applyView(){
-  const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme=dark?'dark':'light';
-  document.documentElement.style.setProperty('--fs',S.fs);
+  const dark=isDark(),de=document.documentElement;
+  de.dataset.theme=dark?'dark':'light';
+  de.style.setProperty('--fs',S.fs);
+  de.style.setProperty('--h2',(HEAD_SIZES[S.head]||13.5)+'px');
+  de.dataset.contrast=S.contrast||'normal';de.dataset.wc=S.wc||'normal';de.dataset.shadow=S.shadow||'none';
+  const bg=dark?S.bgDark:S.bgLight;
+  if(okColor(bg))de.style.setProperty('--bg',bg);else de.style.removeProperty('--bg');
   document.querySelector('meta[name=theme-color]').content=dark?'#2A3750':'#3E4E6B';
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{applyView();if(!$('#s-chart').hidden)drawChart();});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{applyView();if(!$('#s-chart').hidden)drawChart();if(!$('#s-svc').hidden)renderSvc();});
 function renderSvc(){
   renderHead();
-  segHTML($('#segTheme'),[['auto','Авто'],['light','Светлая'],['dark','Тёмная']],S.theme,'v');
-  segHTML($('#segFont'),[['0.9','А−'],['1','А'],['1.1','А+'],['1.2','А++']],String(S.fs),'v');
-  segHTML($('#segTileSrc'),Object.entries(SRC),S.tileSrc,'v');
-  segHTML($('#segTileSide'),[...Object.entries(SIDE),['both','Оба']],S.tileSide,'v');
+  $('#selTheme').value=S.theme;$('#selFont').value=String(S.fs);
+  $('#selHead').value=S.head||'medium';$('#selContrast').value=S.contrast||'normal';$('#selWc').value=S.wc||'normal';$('#selShadow').value=S.shadow||'none';
+  const dark=isDark(),presets=BG_PRESETS[dark?'dark':'light'],cur=((dark?S.bgDark:S.bgLight)||'').toLowerCase(),def=presets[0][0].toLowerCase();
+  const tick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('#bgSwatches').innerHTML=presets.map(([c,n],i)=>{const on=(cur||def)===c.toLowerCase();
+    return `<button type="button" class="swatch" data-c="${i?c:''}" title="${n}" aria-label="${n}" aria-pressed="${on}" style="background:${c}">${on?tick:''}</button>`;}).join('');
+  $('#bgColor').value=cur||def;
+  $('#selTileSrc').value=S.tileSrc;$('#selTileSide').value=S.tileSide;
   const grp=[['Курсы',ASSETS.map(a=>[a.k,a.name])],...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
-  $('#showBox').innerHTML=grp.map(([n,items])=>`<div class="set-group"><div class="g-name">${n}</div><div class="seg toggles">${
-    items.map(([k,l])=>`<button type="button" data-v="${k}" class="${hidden(k)?'':'on'}" aria-pressed="${!hidden(k)}">${l}</button>`).join('')}</div></div>`).join('');
+  $('#showBox').innerHTML=grp.map(([n,items])=>`<div class="set-title">${n}</div>${
+    items.map(([k,l])=>`<label class="chk-row"><span>${l}</span><input type="checkbox" data-v="${k}" ${hidden(k)?'':'checked'}></label>`).join('')}`).join('');
+  document.querySelectorAll('#s-svc .card.coll').forEach(c=>c.classList.toggle('is-open',!!(S.open||{})[c.dataset.k]));
+  document.querySelectorAll('#s-svc .coll-h .chev').forEach(c=>c.textContent=c.closest('.card').classList.contains('is-open')?'▴':'▾');
   $('#aboutBox').innerHTML=`Курсы валют, металлов и криптовалют, цены на топливо, ставки и инфляция. Данные собирает бот «Мониторинг».<br>Версия ${APP_VERSION} от ${APP_DATE}<div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
 }
-$('#showBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  const k=b.dataset.v,h=new Set(S.hide||[]);h.has(k)?h.delete(k):h.add(k);S.hide=[...h];saveS();renderSvc();});
-$('#segTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.v;saveS();applyView();renderSvc();});
-$('#segFont').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fs=+b.dataset.v;saveS();applyView();renderSvc();});
-$('#segTileSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tileSrc=b.dataset.v;saveS();renderSvc();});
-$('#segTileSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tileSide=b.dataset.v;saveS();renderSvc();});
+$('#showBox').addEventListener('change',e=>{const b=e.target.closest('input[data-v]');if(!b)return;
+  const k=b.dataset.v,h=new Set(S.hide||[]);b.checked?h.delete(k):h.add(k);S.hide=[...h];saveS();});
+// группы настроек сворачиваются; состояние запоминается
+function setOpen(k,v){S.open=Object.assign({},S.open,{[k]:v});saveS();renderSvc();}
+$('#s-svc').addEventListener('click',e=>{const h=e.target.closest('.coll-h');if(!h)return;
+  const open=h.closest('.card').classList.contains('is-open');
+  if(e.target.closest('.info-btn')){if(!open)setOpen(h.dataset.k,true);return;}   // «i» у свёрнутой группы раскрывает её
+  setOpen(h.dataset.k,!open);});
+const setView=(k,v)=>{S[k]=v;saveS();applyView();renderSvc();};
+$('#selHead').addEventListener('change',e=>setView('head',e.target.value));
+$('#selContrast').addEventListener('change',e=>setView('contrast',e.target.value));
+$('#selWc').addEventListener('change',e=>setView('wc',e.target.value));
+$('#selShadow').addEventListener('change',e=>setView('shadow',e.target.value));
+const setBg=c=>setView(isDark()?'bgDark':'bgLight',okColor(c)?c:'');
+$('#bgSwatches').addEventListener('click',e=>{const b=e.target.closest('.swatch');if(b)setBg(b.dataset.c);});
+$('#bgColor').addEventListener('change',e=>setBg(e.target.value));
+$('#bgReset').addEventListener('click',()=>setBg(''));
+$('#selTheme').addEventListener('change',e=>setView('theme',e.target.value));
+$('#selFont').addEventListener('change',e=>setView('fs',+e.target.value));
+$('#selTileSrc').addEventListener('change',e=>{S.tileSrc=e.target.value;saveS();});
+$('#selTileSide').addEventListener('change',e=>{S.tileSide=e.target.value;saveS();});
 document.addEventListener('click',e=>{const b=e.target.closest('.info-btn');if(!b)return;
   const p=document.getElementById(b.dataset.info);p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));});
 
@@ -753,12 +836,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('.info-btn');if(!
 function render(opt){const t=S.tab;if(t==='home')return renderHome(opt);if(t==='chart')return renderChart(opt);renderSvc();}
 function showTab(t){
   S.tab=t;saveS();
+  if(t!=='svc')S.lastTab=t;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('#gearBtn').classList.toggle('on',t==='svc');$('#gearBtn').setAttribute('aria-pressed',String(t==='svc'));
   for(const k of ['home','chart','svc'])$('#s-'+k).hidden=k!==t;
   scrollTo(0,0);
   return render();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);});
+// шестерня: открыть настройки; повторное нажатие — вернуться, где был
+$('#gearBtn').addEventListener('click',()=>showTab(S.tab==='svc'?(S.lastTab||'home'):'svc'));
 
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
 
