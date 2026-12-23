@@ -206,7 +206,7 @@
   </section>
   <section class="card hcoll" id="card-crypto" data-k="crypto">
     <h2 class="coll-h" data-k="crypto"><span class="grow">Крипта <span class="card-date" id="cap-crypto"></span></span><button type="button" class="info-btn" data-info="info-crypto" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
-    <p class="card-info" id="info-crypto" hidden>Курс на бирже в долларах. Изменение — к значению 24 часа назад. Покупка или продажа — в шапке блока, меняется в настройках → «Плитки».</p>
+    <p class="card-info" id="info-crypto" hidden>Курс на бирже в долларах. Изменение — к значению 24 часа назад. Покупка или продажа — в шапке блока, меняется в настройках → «Плитки». Разница между покупкой и продажей на бирже — центы, поэтому при «Оба» показывается одно число (продажа).</p>
     <div class="tiles" id="tiles-crypto"></div>
   </section>
   </div>
@@ -264,7 +264,7 @@
   <section class="card coll" data-k="tiles">
     <h2 class="coll-h" data-k="tiles"><span class="grow">Плитки</span><button type="button" class="info-btn" data-info="infoTiles" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
     <div class="coll-body">
-    <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка, продажа или оба курса — и для крипты. При «Оба» изменение за сутки — по продаже.</p>
+    <p class="card-info" id="infoTiles" hidden>Какой курс USD и EUR показывать на главной. Покупка, продажа или оба курса. При «Оба» изменение за сутки — по продаже; у крипты при «Оба» — одно число (продажа): спред на бирже — центы.</p>
     <div class="set-row"><span>USD, EUR</span><select id="selTileSrc" aria-label="USD, EUR"><option value="card">Карта</option><option value="cash">Касса</option><option value="nbu">НБУ</option></select></div>
     <div class="set-row"><span>Курс</span><select id="selTileSide" aria-label="Курс"><option value="buy">Покупка</option><option value="sell">Продажа</option><option value="both">Оба</option></select></div>
     </div>
@@ -289,7 +289,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.12', APP_DATE='23.12.2026';
+const APP_VERSION='1.13', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -577,8 +577,9 @@ async function renderHome(opt){
   const mainSet=mainOf(blk,shown);
   for(const a of blk.items.map(k=>ASSETS.find(x=>x.k===k))){
     if(hidden(a.k))continue;
-    const both=S.tileSide==='both';
-    const id=seriesId(a.k,a.src?S.tileSrc:null,both?'sell':S.tileSide);
+    // крипта: спред на бирже почти нулевой — при «Оба» одно число (продажа)
+    const both=S.tileSide==='both'&&blk.k!=='crypto';
+    const id=seriesId(a.k,a.src?S.tileSrc:null,S.tileSide==='both'?'sell':S.tileSide);
     const buy=both&&id.endsWith('-sell')?latestOf(id.replace(/-sell$/,'-buy')):null;
     const s=latestOf(id);
     const d=digitsOf(id);
@@ -598,7 +599,7 @@ async function renderHome(opt){
   // в шапке — какой курс на плитках: источник USD/EUR и покупка/продажа
   const side=S.tileSide==='both'?'покупка / продажа':SIDE[S.tileSide].toLowerCase();
   $('#cap-fx').textContent='· '+SRC[S.tileSrc].toLowerCase()+(S.tileSrc==='nbu'?'':', '+side);
-  $('#cap-crypto').textContent='· '+side;
+  $('#cap-crypto').textContent='· '+(S.tileSide==='both'?'продажа':side);
 }
 // главные показатели блока (видны в свёрнутом): из main те, что включены, недостающие — первыми по порядку
 function mainOf(blk,shown){

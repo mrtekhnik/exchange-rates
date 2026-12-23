@@ -532,6 +532,7 @@ def main():
             page.wait_for_function("document.querySelector('#tiles .t-val.both')")
             tv = page.locator('#tiles .tile').first.locator('.t-val').inner_text()
             check('«Оба»: покупка / продажа на плитке', tv.replace('\n', '') == fmt(L['usd-card-buy']['value'], 2) + '/' + fmt(L['usd-card-sell']['value'], 2), tv)
+            check('«Оба»: крипта одним числом (продажа)', 'both' not in page.locator('#tiles .tile[data-asset="btc"]').locator('.t-val').get_attribute('class') and page.locator('#tiles .tile[data-asset="btc"]').get_attribute('data-sid') == 'btc-sell' and page.inner_text('#cap-crypto') == '· продажа')
             check('«Оба»: золото одним числом', 'both' not in page.locator('#tiles .tile[data-asset="gold"]').locator('.t-val').get_attribute('class'))
             clipped = page.evaluate("[...document.querySelectorAll('#tiles .t-val')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)")
             check('«Оба»: числа не обрезаются (крупный шрифт)', not clipped, clipped)
