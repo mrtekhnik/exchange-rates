@@ -163,6 +163,7 @@
   .chk-row:last-child{border-bottom:none;}
   .chk-row input{width:22px; height:22px; margin:0; accent-color:var(--primary); flex:0 0 auto;}
   .about{font-size:calc(13.5px * var(--fs)); color:var(--ink-soft); line-height:1.6;}
+  .about .ab-state{margin-top:8px;}
   .about .copy{margin-top:8px; font-size:calc(13px * var(--fs));}
 
   #updBar{position:fixed; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:35; max-width:496px; margin:0 auto; background:var(--primary); color:#fff; border-radius:14px; padding:10px 10px 10px 16px; display:flex; align-items:center; gap:10px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:calc(14px * var(--fs));}
@@ -258,19 +259,11 @@
     <div id="showBox"></div>
     </div>
   </section>
-  <section class="card coll" data-k="data">
-    <h2 class="coll-h" data-k="data"><span class="grow">Данные</span><span class="chev" aria-hidden="true">▾</span></h2>
-    <div class="coll-body">
-    <div class="about" id="dataInfo"></div>
-    <button type="button" class="btn" id="svcRefresh">Обновить данные</button>
-    </div>
-  </section>
-  <section class="card coll" data-k="about">
-    <h2 class="coll-h" data-k="about"><span class="grow">О приложении</span><span class="chev" aria-hidden="true">▾</span></h2>
-    <div class="coll-body">
+  <section class="card" id="cardAbout">
+    <h2>О приложении</h2>
     <div class="about" id="aboutBox"></div>
+    <button type="button" class="btn" id="svcRefresh">Обновить данные</button>
     <button type="button" class="btn" id="checkUpdBtn">Проверить обновления</button>
-    </div>
   </section>
 </main>
 
@@ -279,7 +272,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.9', APP_DATE='23.12.2026';
+const APP_VERSION='1.10', APP_DATE='23.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -542,7 +535,7 @@ function renderHead(){
   if(S.tab==='svc'){sub.textContent='Настройки';sub.classList.remove('stale');}
   const lastCheck=+lsGet('lastCheck')||0;
   $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки. Нажмите плитку, чтобы открыть график.`;
-  $('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
+  if($('#dataInfo'))$('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
 }
 
 /* ---------- главная ---------- */
@@ -806,7 +799,9 @@ function renderSvc(){
     items.map(([k,l])=>`<label class="chk-row"><span>${l}</span><input type="checkbox" data-v="${k}" ${hidden(k)?'':'checked'}></label>`).join('')}`).join('');
   document.querySelectorAll('#s-svc .card.coll').forEach(c=>c.classList.toggle('is-open',!!(S.open||{})[c.dataset.k]));
   document.querySelectorAll('#s-svc .coll-h .chev').forEach(c=>c.textContent=c.closest('.card').classList.contains('is-open')?'▴':'▾');
-  $('#aboutBox').innerHTML=`Курсы валют, металлов и криптовалют, цены на топливо, ставки и инфляция. Данные собирает бот «Мониторинг».<br>Версия ${APP_VERSION} от ${APP_DATE}<div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
+  // строки о состоянии данных, затем версия, авторство — последней строкой
+  $('#aboutBox').innerHTML=`<div>Курсы валют, металлов и криптовалют, цены на топливо, ставки и инфляция. Данные собирает бот «Мониторинг».</div><div class="ab-state" id="dataInfo"></div><div>Версия ${APP_VERSION} от ${APP_DATE}</div><div class="copy">© 2026 Сергей Добычин. Все права защищены.</div>`;
+  renderHead();
 }
 $('#showBox').addEventListener('change',e=>{const b=e.target.closest('input[data-v]');if(!b)return;
   const k=b.dataset.v,h=new Set(S.hide||[]);b.checked?h.delete(k):h.add(k);S.hide=[...h];saveS();});

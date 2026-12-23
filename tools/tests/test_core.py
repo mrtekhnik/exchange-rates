@@ -264,6 +264,7 @@ def main():
             check('все настройки — выпадающие списки', page.locator('#s-svc .seg').count() == 0 and page.locator('#s-svc select').count() == 8, page.locator('#s-svc select').count())
             page.reload(); page.wait_for_timeout(400)
             check('раскрытые группы запоминаются', page.locator('#s-svc .card.coll.is-open').count() == 2)
+            check('«О приложении» не сворачивается, в нём состояние данных', page.locator('#cardAbout .coll-h').count() == 0 and page.is_visible('#checkUpdBtn') and 'Обновлены' in page.inner_text('#aboutBox'))
             page.click('#s-svc .coll-h[data-k=view]'); page.click('#s-svc .coll-h[data-k=tiles]')
             page.click('#gearBtn')
             check('повторное нажатие шестерни — назад, где был', page.locator('#s-chart').is_visible())
