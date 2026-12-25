@@ -75,8 +75,9 @@
   .card{background:var(--surface); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; border:1px solid var(--border); border-left:5px solid var(--primary); box-shadow:var(--sh);}
   .card h2{font-size:calc(var(--h2) * var(--fs)); font-weight:600; color:var(--ink); margin:0 0 12px; text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:center;}
   .card h2 .grow{flex:1;}
-  .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid var(--pline); border-radius:50%; position:relative; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
-  .info-btn[aria-expanded="true"]{color:var(--ink); border-color:var(--ink-soft);}
+  .info-btn{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:8px; border:1px solid color-mix(in srgb, var(--border), var(--pline)); border-radius:50%; position:relative; background:transparent; color:var(--ink-soft); font:italic 700 13px/1 Georgia,serif; text-transform:none; letter-spacing:0; padding:0;}
+  .info-btn[aria-expanded="true"]{color:#fff; background:var(--primary); border-color:var(--primary);}
+  :root[data-theme="dark"] .info-btn[aria-expanded="true"]{color:#E8ECF2; background:#2A3750; border-color:#2A3750;}
   .card-info{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin:-4px 0 12px; line-height:1.45;}
   .stale-box{margin:0 0 14px; padding:8px 10px; border-radius:8px; background:var(--gold-soft); color:var(--warn-ink); font-size:calc(13px * var(--fs));}
 
@@ -288,7 +289,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.16', APP_DATE='25.12.2026';
+const APP_VERSION='1.17', APP_DATE='25.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
