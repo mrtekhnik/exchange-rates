@@ -288,7 +288,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.15', APP_DATE='23.12.2026';
+const APP_VERSION='1.16', APP_DATE='25.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -311,6 +311,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,v);}catch(e){}};
 const ASSETS=[
   {k:'usd',name:'USD',color:'gold',src:true,side:true},
   {k:'eur',name:'EUR',color:'green',src:true,side:true},
+  {k:'eurusd',name:'EUR/USD',color:'blue'},
   {k:'gold',name:'Золото',color:'gold'},
   {k:'silver',name:'Серебро',color:'silver'},
   {k:'btc',name:'BTC',color:'blue',side:true},
@@ -329,7 +330,7 @@ const ECON={
 };
 // блоки главной: в свёрнутом — главные (main), в раскрытом — все; блок из двух показателей не сворачивается
 const HOME_BLOCKS=[
-  {k:'fx',items:['usd','eur','pln','gbp','chf','cny'],main:['usd','eur']},
+  {k:'fx',items:['usd','eur','eurusd','pln','gbp','chf','cny'],main:['usd','eur']},
   {k:'metal',items:['gold','silver'],main:['gold','silver']},
   {k:'crypto',items:['btc','eth','usdt'],main:['btc','eth']},
   {k:'fuel',main:['fuel-a95','fuel-dp']},
@@ -340,7 +341,7 @@ const GROUPS=[['kursy','Курсы'],['fuel','Топливо'],['rates','Ста�
 const MONTHLY=new Set(['cpi-yoy','cpi-mom','dep-uah','dep-fx']);   // точка на 1-е число месяца
 const SPARSE=new Set(['ovdp-1y']);                                // только дни аукционов
 const STEP=new Set(['key-rate']);                                 // меняется скачками — изменение «с даты»
-const NBU_ONLY=new Set(['gold','silver','pln','gbp','chf','cny']);
+const NBU_ONLY=new Set(['gold','silver','pln','gbp','chf','cny','eurusd']);
 const SRC={card:'Карта',cash:'Касса',nbu:'НБУ'};
 const MSRC={nbu:'НБУ',bank:'Слиток'};   // золото и серебро: учётная цена НБУ или слиток 10 г ПриватБанка
 const BANK_ITEMS=[['gold-bank','Золото, слиток'],['silver-bank','Серебро, слиток']];
@@ -354,7 +355,7 @@ function srcsOf(a){
 const srcOf=a=>{const m=srcsOf(a);return m?(S.src in m?S.src:Object.keys(m)[0]):null;};
 const SIDE={buy:'Покупка',sell:'Продажа'};
 const PERIODS=[{k:'1',l:'1 д',days:1},{k:'7',l:'7 д',days:7},{k:'30',l:'30 д',days:30},{k:'90',l:'3 мес',days:92},{k:'365',l:'Год',days:366},{k:'all',l:'Всё',days:0}];
-const DIGITS={'btc-buy':0,'btc-sell':0,'usdt-buy':4,'usdt-sell':4,'cpi-yoy':1,'cpi-mom':1};
+const DIGITS={'eurusd-nbu':4,'btc-buy':0,'btc-sell':0,'usdt-buy':4,'usdt-sell':4,'cpi-yoy':1,'cpi-mom':1};
 function seriesId(a,src,side){
   if((a==='gold'||a==='silver')&&src==='bank')return `${a}-bank-${side}`;   // слиток 10 г ПриватБанка
   if(NBU_ONLY.has(a))return a+'-nbu';
@@ -454,7 +455,27 @@ async function purgeOld(){   // почасовые старше 40 дней бо
 }
 
 /* ---------- данные серий ---------- */
-const latestOf=id=>latest&&latest.series.find(s=>s.id===id);
+// расчётные ряды (в rates их нет): EUR/USD по НБУ = курс евро НБУ / курс доллара НБУ
+const CALC={'eurusd-nbu':{a:'eur-nbu',b:'usd-nbu',title:'EUR/USD, НБУ',unit:'USD',source:'НБУ (расчёт: EUR / USD)'}};
+const ratio=(x,y)=>Math.round(x/y*1e6)/1e6;
+function latestOf(id){
+  if(!latest)return undefined;
+  const c=CALC[id];
+  if(!c)return latest.series.find(s=>s.id===id);
+  const A=latest.series.find(s=>s.id===c.a),B=latest.series.find(s=>s.id===c.b);
+  if(!A||!B||!B.value)return undefined;
+  return {id,title:c.title,unit:c.unit,source:c.source,time:A.time<B.time?A.time:B.time,value:ratio(A.value,B.value)};
+}
+// ряд из файла; расчётный — из двух рядов по совпадающим датам (open, high, low, close — отношением close)
+function serOf(f,id){
+  const c=CALC[id];
+  if(!c)return f.series.find(x=>x.id===id);
+  const A=f.series.find(x=>x.id===c.a),B=f.series.find(x=>x.id===c.b);if(!A||!B)return undefined;
+  const bm=new Map(B.points.map(p=>[p[0],p]));
+  const pts=[];for(const p of A.points){const q=bm.get(p[0]);if(!q||!q[q.length-1])continue;
+    if(p.length>2){const v=ratio(p[4],q[4]);pts.push([p[0],v,v,v,v]);}else pts.push([p[0],ratio(p[1],q[1])]);}
+  return {id,points:pts};
+}
 const metaOf=id=>{const s=latestOf(id);return s||{id,title:id,unit:''};};
 // точки [ms, value, label] для серии за период
 async function seriesPoints(id,per,opt){
@@ -470,7 +491,7 @@ async function seriesPoints(id,per,opt){
     const years=[];for(let y=y1;y<=y2;y++)years.push(y);
     const files=await pool(years.map(y=>()=>getFile(`daily/${y}.json`,opt)),6);
     const out=[];
-    for(const f of files){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
+    for(const f of files){const s=f&&serOf(f,id);if(!s)continue;
       for(const p of s.points)if(p[0]>=startDay&&p[0]<=endDay)out.push([dayPt(p[0]),p[4],fmtPt(id,p[0]),true]);}
     out.sort((a,b)=>a[0]-b[0]);
     // ось X — весь выбранный период (для «Всё» — по данным)
@@ -481,7 +502,7 @@ async function seriesPoints(id,per,opt){
   const days=[];for(let d=kyivDate(startMs);d<=kyivDate(endMs);d=addDays(d,1))days.push(d);
   const files=await pool(days.map(d=>()=>getFile(`hourly/${d}.json`,opt)),6);
   const out=[],noHourly=[];
-  files.forEach((f,i)=>{const s=f&&f.series.find(x=>x.id===id);
+  files.forEach((f,i)=>{const s=f&&serOf(f,id);
     if(!s||!s.points.length){noHourly.push(days[i]);return;}
     for(const p of s.points){const t=Date.parse(p[0]);if(t>=startMs-60000&&t<=endMs)out.push([t,p[1],fmtDM(t),false]);}});
   // дни без почасового файла (404, сбой, история до начала сбора) — точка close из daily/ за этот день;
@@ -490,7 +511,7 @@ async function seriesPoints(id,per,opt){
     const years=[...new Set(noHourly.map(d=>+d.slice(0,4)))].filter(y=>y>=FIRST_YEAR);
     const dfiles=await pool(years.map(y=>()=>getFile(`daily/${y}.json`,opt)),6);
     const want=new Set(noHourly),seen=new Set();
-    for(const f of dfiles){const s=f&&f.series.find(x=>x.id===id);if(!s)continue;
+    for(const f of dfiles){const s=f&&serOf(f,id);if(!s)continue;
       for(const p of s.points)if(want.has(p[0])&&!seen.has(p[0])){seen.add(p[0]);
         const t=Math.min(endMs,Math.max(startMs,dayPt(p[0])));out.push([t,p[4],fmtD(p[0]),true]);}}
   }
@@ -507,7 +528,7 @@ async function prevDayValue(id,opt){
   if(!isDailyOnly(id)){
     const t=Date.parse(s.time),target=t-864e5;
     const f=await getFile(`hourly/${kyivDate(target)}.json`,opt);
-    const ser=f&&f.series.find(x=>x.id===id);
+    const ser=f&&serOf(f,id);
     if(ser){let best=null,bd=3*3600e3;
       for(const p of ser.points){const d=Math.abs(Date.parse(p[0])-target);if(d<=bd){bd=d;best=p[1];}}
       if(best!=null)return best;}
@@ -515,7 +536,7 @@ async function prevDayValue(id,opt){
   const day=s.time.slice(0,10);
   for(const y of [+day.slice(0,4),+day.slice(0,4)-1]){
     if(y<FIRST_YEAR)continue;
-    const f=await getFile(`daily/${y}.json`,opt);const ser=f&&f.series.find(x=>x.id===id);if(!ser)continue;
+    const f=await getFile(`daily/${y}.json`,opt);const ser=f&&serOf(f,id);if(!ser)continue;
     const prev=ser.points.filter(p=>p[0]<day);
     // только недавний день: после пропуска в данных сравнение с давним днём — это не «за сутки»
     if(prev.length)return prev[prev.length-1][0]>=addDays(day,-4)?prev[prev.length-1][4]:null;
@@ -570,7 +591,7 @@ function renderHead(){
   }
   if(S.tab==='svc'){sub.textContent='Настройки';sub.classList.remove('stale');}
   const lastCheck=+lsGet('lastCheck')||0;
-  $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки: карта и касса — к значению 24 часа назад, НБУ — к курсу на прошлый день. Какой курс на плитках — в шапке блока, меняется в настройках → «Плитки». Нажмите плитку, чтобы открыть график.`;
+  $('#infoHome').innerHTML=`Данные обновлены: <b>${latest?fmtDT(updatedMs()):'—'}</b> (время Киева). Бот записывает курсы 4 раза в сутки. Изменение — за сутки: карта и касса — к значению 24 часа назад, НБУ — к курсу на прошлый день. EUR/USD — кросс-курс НБУ: курс евро НБУ / курс доллара НБУ. Какой курс на плитках — в шапке блока, меняется в настройках → «Плитки». Нажмите плитку, чтобы открыть график.`;
   if($('#dataInfo'))$('#dataInfo').innerHTML=`Обновлены: ${latest?fmtDT(updatedMs()):'—'}<br>Проверено: ${lastCheck?fmtDT(lastCheck):'—'}${netFail?'<br>Последняя проверка: нет связи':''}`;
 }
 
@@ -653,7 +674,7 @@ async function prevPoint(id,opt){
   const day=s.time.slice(0,10),y=+day.slice(0,4);
   let pts=[];
   for(const yy of [y-1,y]){if(yy<FIRST_YEAR)continue;
-    const f=await getFile(`daily/${yy}.json`,opt);const ser=f&&f.series.find(x=>x.id===id);if(ser)pts=pts.concat(ser.points);}
+    const f=await getFile(`daily/${yy}.json`,opt);const ser=f&&serOf(f,id);if(ser)pts=pts.concat(ser.points);}
   pts=pts.filter(p=>p[0]<=day).sort((a,b)=>a[0]<b[0]?-1:1);
   if(STEP.has(id)){
     for(let i=pts.length-1;i>0;i--)if(pts[i-1][4]!==s.value)return {v:pts[i-1][4],day:pts[i-1][0],since:pts[i][0]};

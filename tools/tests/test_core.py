@@ -65,7 +65,7 @@ def errors_of(page):
     return errs
 
 def wait_tiles(page):
-    page.wait_for_function("document.querySelectorAll('#tiles .tile').length===11 && !document.querySelector('#tiles .t-val').textContent.includes('—')", timeout=10000)
+    page.wait_for_function("document.querySelectorAll('#tiles .tile').length===12 && !document.querySelector('#tiles .t-val').textContent.includes('—')", timeout=10000)
 
 def svc(page):
     """Открыть настройки шестернёй и раскрыть все группы."""
@@ -93,13 +93,16 @@ def main():
             page = ctx.new_page(); errs = errors_of(page)
             page.goto(APP); wait_tiles(page)
             check('название в шапке', page.inner_text('.topbar h1') == 'Курсы')
-            check('11 плиток', page.locator('#tiles .tile').count() == 11)
+            check('12 плиток', page.locator('#tiles .tile').count() == 12)
             names = [x.strip() for x in page.locator('#tiles .t-name span:first-child').all_text_contents()]
-            check('плитки по порядку', names == ['USD', 'EUR', 'PLN', 'GBP', 'CHF', 'CNY', 'Золото', 'Серебро', 'BTC', 'ETH', 'USDT'], names)
+            check('плитки по порядку', names == ['USD', 'EUR', 'EUR/USD', 'PLN', 'GBP', 'CHF', 'CNY', 'Золото', 'Серебро', 'BTC', 'ETH', 'USDT'], names)
             usd = page.locator('#tiles .tile').first
             check('плитки одинаковые: без заливки и цветных полосок', 'hero' not in usd.get_attribute('class') and page.evaluate("getComputedStyle(document.querySelector('#tiles .tile')).borderTopWidth") == '1px')
             check('USD = карта, продажа', usd.locator('.t-val').inner_text() == fmt(L['usd-card-sell']['value'], 2),
                   usd.locator('.t-val').inner_text())
+            eu = page.locator('#tiles .tile[data-asset="eurusd"] .t-val').text_content()
+            check('EUR/USD = курс евро НБУ / курс доллара НБУ, 4 знака', eu == fmt(round(L['eur-nbu']['value'] / L['usd-nbu']['value'], 6), 4), (eu, L['eur-nbu']['value'] / L['usd-nbu']['value']))
+            check('EUR/USD — в свёрнутых «Валютах» скрыт (не главный)', not page.locator('#tiles .tile[data-asset="eurusd"]').is_visible())
             check('BTC без копеек', page.locator('#tiles .tile[data-asset="btc"]').locator('.t-val').inner_text() == fmt(L['btc-sell']['value'], 0))
             check('USDT 4 знака', page.locator('#tiles .tile[data-asset="usdt"]').locator('.t-val').text_content() == fmt(L['usdt-sell']['value'], 4))
             chg = usd.locator('.t-chg').inner_text()
@@ -264,6 +267,9 @@ def main():
             check('«с ноября…» — родительный падеж', page.locator('.stat[data-stat="Изменение"] .d').inner_text().split()[1].endswith(('я', 'а')), page.locator('.stat[data-stat="Изменение"] .d').inner_text())
             page.click('#segPer button[data-v=all]'); page.wait_for_timeout(500)
             check('инфляция «Всё» — с 12.2009; разрыв только на пропущенном 2017 годе', page.evaluate("CH.pts[0][2]") == 'декабрь 2009' and page.get_attribute('#chart path', 'd').count('M') == 2, page.get_attribute('#chart path', 'd').count('M'))
+            page.click('#segGroup button[data-v=kursy]'); page.click('#segAsset button[data-v=eurusd]'); page.click('#segPer button[data-v=all]'); page.wait_for_timeout(700)
+            check('график EUR/USD: по НБУ с 2015, без переключателей', page.text_content('#chTitle') == 'EUR/USD, НБУ' and page.evaluate("CH.pts[0][2]") == '01.01.2015' and page.locator('#segSrc').is_hidden() and page.locator('#segSide').is_hidden(), (page.text_content('#chTitle'), page.evaluate("CH.pts[0][2]")))
+            check('EUR/USD: точки — отношение курсов', abs(page.evaluate("CH.pts[CH.pts.length-1][1]") - round(L['eur-nbu']['value'] / L['usd-nbu']['value'], 6)) < 1e-9)
             page.click('#segGroup button[data-v=kursy]'); page.click('#segAsset button[data-v=gold]'); page.wait_for_timeout(300)
             check('золото на графике: НБУ / Слиток', page.locator('#segSrc').inner_text().split() == ['НБУ', 'Слиток'] and page.locator('#segSide').is_hidden())
             page.click('#segSrc button[data-v=bank]'); page.click('#segSide button[data-v=sell]'); page.click('#segPer button[data-v="1"]'); page.wait_for_timeout(600)
@@ -288,7 +294,7 @@ def main():
             page.click('#showBox input[data-v="cpi-yoy"]'); page.click('#showBox input[data-v="cpi-mom"]')
             check('флажок снят', not page.is_checked('#showBox input[data-v="pln"]'))
             page.click('#tabs button[data-tab=home]')
-            page.wait_for_function("document.querySelectorAll('#tiles .tile').length===10")
+            page.wait_for_function("document.querySelectorAll('#tiles .tile').length===11")
             check('выключенная плитка не показана', 'PLN' not in page.inner_text('#tiles'))
             check('выключенный слиток не показан', page.locator('#tiles .tile[data-asset="gold"] .t-bar').count() == 0 and page.locator('#tiles .tile[data-asset="silver"] .t-bar').count() == 1)
             page.wait_for_function("document.querySelectorAll('#rows-fuel .tile').length===4")
@@ -394,7 +400,7 @@ def main():
             page.evaluate("localStorage.removeItem('kursy-lastCheck')")
             page.reload(); page.click('#tabs button[data-tab=home]'); wait_tiles(page)
             page.wait_for_timeout(600)
-            check('при ошибке сети — данные из кэша', page.locator('#tiles .tile').count() == 11)
+            check('при ошибке сети — данные из кэша', page.locator('#tiles .tile').count() == 12)
             page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(600)
             check('график из кэша без сети', int(page.get_attribute('#chart', 'data-n')) > 0)
             page.click('#refreshBtn'); page.wait_for_timeout(500)
@@ -466,7 +472,8 @@ def main():
             dp = {p_[0]: p_[4] for k, v in f6.items() if k.startswith('daily/') for s_ in json.loads(v)['series'] if s_['id'] == 'usd-cash-sell' for p_ in s_['points']}
             first = page.evaluate("CH.pts[0]")
             iso = f"{first[2][6:10]}-{first[2][3:5]}-{first[2][0:2]}"
-            hr = page.evaluate("CH.pts.filter(p=>p[3]).map(p=>kp(p[0]).hour+':'+kp(p[0]).minute)")
+            # первая точка может быть прижата к началу периода (если 16:00 того дня раньше начала) — её не считаем
+            hr = page.evaluate("CH.pts.filter((p,i)=>p[3]&&!(i===0&&p[0]===CH.range[0])).map(p=>kp(p[0]).hour+':'+kp(p[0]).minute)")
             check('дневные точки — в 16:00 по Киеву', hr and all(h == '16:00' for h in hr), hr)
             check('летом тоже 16:00 (UTC+3)', page.evaluate("kp(dayPt('2026-07-15')).hour") == '16' and page.evaluate("kp(dayPt('2026-01-15')).hour") == '16')
             check('значение дневной точки = close за этот день', abs(dp.get(iso, -1) - first[1]) < 1e-9, (first, dp.get(iso)))
@@ -582,7 +589,7 @@ def main():
             check('кэш со своим префиксом', keys and all(k.startswith('kursy-') for k in keys), keys)
             data.down = True; ctx.set_offline(True)
             page.reload(); wait_tiles(page)
-            check('без сети открывается с данными', page.inner_text('.topbar h1') == 'Курсы' and page.locator('#tiles .tile').count() == 11)
+            check('без сети открывается с данными', page.inner_text('.topbar h1') == 'Курсы' and page.locator('#tiles .tile').count() == 12)
             ctx.set_offline(False)
             ctx.close()
 
