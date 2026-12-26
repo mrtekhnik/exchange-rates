@@ -112,8 +112,18 @@
   .seg button::after{content:""; position:absolute; inset:-4px -3px;}
   .info-btn::after{content:""; position:absolute; inset:-11px -8px;}
   .seg button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
-  .seg.assets button{flex:0 0 auto; padding:7px 12px;}
-  #segGroup button{flex:1 1 auto; padding:7px 10px;}
+  /* график: раздел — список; пункты — светлые круглые; источник и сторона — полоса; периоды — низкие, под графиком */
+  .dd{display:block; width:100%; min-height:40px; margin:0 0 12px; padding:8px 36px 8px 12px; border-radius:var(--radius-sm); border:1px solid var(--pline); color:var(--ink); font:500 calc(15px * var(--fs)) inherit; font-family:inherit;
+    -webkit-appearance:none; appearance:none; background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23566378' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;}
+  .seg.chips button{flex:0 0 auto; min-height:34px; padding:5px 13px; border-radius:17px; background:var(--surface);}
+  .seg.chips button.on{background:var(--primary-soft); color:var(--ink); border:2px solid var(--primary); padding:4px 12px; font-weight:700;}
+  .seg.segc{gap:0; padding:3px; border-radius:var(--radius-sm); background:var(--btn-bg);}
+  .seg.segc button{min-height:32px; border:none; background:none; border-radius:8px;}
+  .seg.segc button.on{background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.22);}
+  :root[data-theme="dark"] .seg.segc button.on{background:#3A4A66; color:#E8ECF2;}
+  .seg.per{gap:4px; margin:10px 0 0;}
+  .seg.per button{min-height:28px; padding:3px 2px; border-radius:14px; border-color:var(--border); background:none; color:var(--ink-soft); font-size:calc(13px * var(--fs));}
+  .seg.per button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
 
   .chart-wrap{position:relative; margin:4px -4px 0; user-select:none; touch-action:pan-y;}
   #chart{display:block; width:100%; height:240px;}
@@ -231,16 +241,16 @@
   <section class="card">
     <h2><span class="grow" id="chTitle">График</span><button type="button" class="info-btn" data-info="infoChart" aria-expanded="false" aria-label="Пояснение">i</button></h2>
     <p class="card-info" id="infoChart" hidden></p>
-    <div class="seg" id="segGroup"></div>
-    <div class="seg assets" id="segAsset"></div>
-    <div class="seg" id="segSrc"></div>
-    <div class="seg" id="segSide"></div>
-    <div class="seg" id="segPer"></div>
+    <select id="selGroup" class="dd" aria-label="Раздел"></select>
+    <div class="seg chips" id="segAsset"></div>
+    <div class="seg segc" id="segSrc"></div>
+    <div class="seg segc" id="segSide"></div>
     <div class="cur-line"><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
     <div class="chart-wrap" id="chartWrap">
       <svg id="chart" role="img" aria-label="График курса"></svg>
       <div class="tip" id="tip" hidden></div>
     </div>
+    <div class="seg per" id="segPer"></div>
     <div class="stats" id="stats"></div>
   </section>
 </main>
@@ -289,7 +299,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.17', APP_DATE='25.12.2026';
+const APP_VERSION='1.18', APP_DATE='26.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -301,7 +311,7 @@ const LS='kursy-';
 const $=s=>document.querySelector(s);
 
 /* ---------- настройки ---------- */
-const DEF={open:{},homeOpen:{},seen:{},lastTab:'home',theme:'auto',fs:1,head:'medium',contrast:'normal',wc:'normal',shadow:'none',bgLight:'',bgDark:'',tab:'home',group:'kursy',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
+const DEF={open:{},homeOpen:{},seen:{},lastTab:'home',theme:'auto',fs:1,head:'medium',contrast:'normal',wc:'normal',shadow:'none',bgLight:'',bgDark:'',tab:'home',group:'fx',hide:[],asset:'usd',src:'card',side:'sell',per:'7',tileSrc:'card',tileSide:'sell'};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS+'settings')||'{}'));}catch(e){}
 const saveS=()=>{try{localStorage.setItem(LS+'settings',JSON.stringify(S));}catch(e){}};
@@ -338,7 +348,10 @@ const HOME_BLOCKS=[
   {k:'rates',main:[],mark:true},   // свёрнутые — без показателей; новые значения — стрелка в шапке
   {k:'cpi',main:[],mark:true},
 ];
-const GROUPS=[['kursy','Курсы'],['fuel','Топливо'],['rates','Ставки'],['cpi','Инфляция']];
+// разделы графика — как блоки главной; fx, metal, crypto — курсы (ASSETS), остальные — ECON
+const GROUPS=[['fx','Валюты'],['metal','Металлы'],['crypto','Крипта'],['fuel','Топливо'],['rates','Ставки'],['cpi','Инфляция']];
+const isK=gk=>gk==='fx'||gk==='metal'||gk==='crypto';
+const blockOf=k=>(HOME_BLOCKS.find(b=>isK(b.k)&&b.items.includes(k))||{k:'fx'}).k;
 const MONTHLY=new Set(['cpi-yoy','cpi-mom','dep-uah','dep-fx']);   // точка на 1-е число месяца
 const SPARSE=new Set(['ovdp-1y']);                                // только дни аукционов
 const STEP=new Set(['key-rate']);                                 // меняется скачками — изменение «с даты»
@@ -725,7 +738,7 @@ function fitTiles(){for(const v of document.querySelectorAll('#tiles .t-bar-v,#t
   let f=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&f>11){f-=0.5;v.style.fontSize=f+'px';}}}
 addEventListener('resize',()=>{if(!$('#s-home').hidden)fitTiles();});
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
-  const a=ASSETS.find(x=>x.k===b.dataset.asset);S.group='kursy';S.asset=a.k;
+  const a=ASSETS.find(x=>x.k===b.dataset.asset);S.group=blockOf(a.k);S.asset=a.k;
   if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide==='both'?'sell':S.tileSide;saveS();showTab('chart');});
 
 /* ---------- график ---------- */
@@ -733,15 +746,15 @@ let chartGen=0,CH=null;
 function segHTML(el,items,cur,attr){el.innerHTML=items.map(([k,l])=>`<button type="button" data-${attr}="${k}" class="${k===cur?'on':''}">${l}</button>`).join('');}
 // что выбрано на графике: группа, пункт, id ряда (выключенные в «Показывать» не предлагаются)
 function groupItems(gk){
-  if(gk==='kursy')return ASSETS.filter(a=>!hidden(a.k)).map(a=>[a.k,a.name]);
+  if(isK(gk))return HOME_BLOCKS.find(b=>b.k===gk).items.filter(k=>!hidden(k)).map(k=>[k,ASSETS.find(a=>a.k===k).name]);
   return ECON[gk].items.filter(([id])=>(!latest||latestOf(id))&&!hidden(id));
 }
 function chartSel(){
-  let gk=GROUPS.some(g=>g[0]===S.group)?S.group:'kursy';
-  if(!groupItems(gk).length)gk=GROUPS.map(g=>g[0]).find(k=>groupItems(k).length)||'kursy';
+  let gk=S.group==='kursy'?blockOf(S.asset):GROUPS.some(g=>g[0]===S.group)?S.group:'fx';   // 'kursy' — из версий до 1.18
+  if(!groupItems(gk).length)gk=GROUPS.map(g=>g[0]).find(k=>groupItems(k).length)||'fx';
   const items=groupItems(gk);
   const key=items.some(i=>i[0]===S.asset)?S.asset:(items[0]||[ASSETS[0].k])[0];
-  const a=gk==='kursy'?(ASSETS.find(x=>x.k===key)||ASSETS[0]):null;
+  const a=isK(gk)?(ASSETS.find(x=>x.k===key)||ASSETS[0]):null;
   const id=a?seriesId(a.k,srcOf(a),S.side):key;
   const pers=periodsFor(id),per=pers.includes(S.per)?S.per:(pers.includes('365')?'365':pers[0]);
   return {gk,items,key,a,id,per,pers};
@@ -749,7 +762,7 @@ function chartSel(){
 function renderChartControls(){
   const c=chartSel(),a=c.a;
   const groups=GROUPS.filter(([k])=>groupItems(k).length);
-  $('#segGroup').hidden=groups.length<2;segHTML($('#segGroup'),groups,c.gk,'v');
+  const sg=$('#selGroup');sg.innerHTML=groups.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sg.value=c.gk;
   segHTML($('#segAsset'),c.items,c.key,'v');
   const srcs=srcsOf(a),src=srcOf(a);
   $('#segSrc').hidden=!srcs;if(srcs)segHTML($('#segSrc'),Object.entries(srcs),src,'v');
@@ -758,7 +771,7 @@ function renderChartControls(){
   segHTML($('#segPer'),PERIODS.filter(p=>c.pers.includes(p.k)).map(p=>[p.k,p.l]),c.per,'v');
   return c;
 }
-$('#segGroup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.group=b.dataset.v;S.asset='';saveS();renderChart();});
+$('#selGroup').addEventListener('change',e=>{S.group=e.target.value;S.asset='';saveS();renderChart();});
 $('#segAsset').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.group=chartSel().gk;S.asset=b.dataset.v;saveS();renderChart();});
 $('#segSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.src=b.dataset.v;saveS();renderChart();});
 $('#segSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.side=b.dataset.v;saveS();renderChart();});
@@ -772,7 +785,7 @@ async function renderChart(opt){
   $('#chTitle').textContent=m.title||(a?a.name:id);
   const s=latestOf(id);
   $('#chVal').textContent=s?fmtNum(s.value,d):'—';
-  $('#chUnit').textContent=s?unitLabel(s.unit)+(c.gk!=='kursy'?' · '+fmtPt(id,s.time.slice(0,10)):''):'';
+  $('#chUnit').textContent=s?unitLabel(s.unit)+(!isK(c.gk)?' · '+fmtPt(id,s.time.slice(0,10)):''):'';
   $('#chChg').innerHTML='';
   const P=PERIODS.find(p=>p.k===c.per);
   const useDaily=isDailyOnly(id)||P.k==='all'||P.days>HOURLY_MAX_DAYS;
@@ -906,9 +919,10 @@ function renderSvc(){
     return `<button type="button" class="swatch" data-c="${i?c:''}" title="${n}" aria-label="${n}" aria-pressed="${on}" style="background:${c}">${on?tick:''}</button>`;}).join('');
   $('#bgColor').value=cur||def;
   $('#selTileSrc').value=S.tileSrc;$('#selTileSide').value=S.tileSide;
-  const kursy=ASSETS.map(a=>[a.k,a.name]),si=kursy.findIndex(x=>x[0]==='silver')+1;
-  kursy.splice(si,0,...BANK_ITEMS.filter(([k])=>!latest||latestOf(k+'-sell')));
-  const grp=[['Курсы',kursy],...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
+  // группы — как разделы главной и графика; слитки — в «Металлах»
+  const kg=GROUPS.filter(([k])=>isK(k)).map(([k,n])=>{const items=HOME_BLOCKS.find(b=>b.k===k).items.map(x=>[x,ASSETS.find(a=>a.k===x).name]);
+    if(k==='metal')items.push(...BANK_ITEMS.filter(([b])=>!latest||latestOf(b+'-sell')));return [n,items];});
+  const grp=[...kg,...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
   $('#showBox').innerHTML=grp.map(([n,items])=>`<div class="set-title">${n}</div>${
     items.map(([k,l])=>`<label class="chk-row"><span>${l}</span><input type="checkbox" data-v="${k}" ${hidden(k)?'':'checked'}></label>`).join('')}`).join('');
   document.querySelectorAll('#s-svc .card.coll').forEach(c=>c.classList.toggle('is-open',!!(S.open||{})[c.dataset.k]));
