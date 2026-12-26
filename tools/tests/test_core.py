@@ -51,6 +51,11 @@ def fmt(v, d):
     s = f'{abs(v):,.{d}f}'.replace(',', '\u202f').replace('.', ',')
     return ('−' if v < 0 else '') + s
 
+# считает pushState во время обработки popstate и сразу после (до конца этой задачи) — их быть не должно
+PUSH_SPY = """window.__pushInPop=0;window.__inPop=false;
+addEventListener('popstate',()=>{window.__inPop=true;setTimeout(()=>window.__inPop=false,0);},true);
+{const ps=history.pushState.bind(history);history.pushState=function(...a){if(window.__inPop)window.__pushInPop++;return ps(...a);};}"""
+
 def new_ctx(b, data, mobile=False, sw='block'):
     kw = dict(viewport={'width': 393, 'height': 851}, device_scale_factor=2.75, is_mobile=True, has_touch=True) \
         if mobile else dict(viewport={'width': 1280, 'height': 860})
@@ -327,10 +332,12 @@ def main():
             check('«i» у свёрнутой группы раскрывает её', page.locator('#s-svc .card.coll[data-k=tiles]').get_attribute('class').count('is-open') == 1)
             check('все настройки — выпадающие списки', page.locator('#s-svc .seg').count() == 0 and page.locator('#s-svc select').count() == 8, page.locator('#s-svc select').count())
             page.reload(); page.wait_for_timeout(400)
+            check('после перезапуска — «Главная» (вкладка не восстанавливается)', page.locator('#s-home').is_visible() and page.locator('#s-svc').is_hidden())
+            page.click('#tabs button[data-tab=chart]'); page.click('#gearBtn')
             check('раскрытые группы запоминаются', page.locator('#s-svc .card.coll.is-open').count() == 2)
             check('«О приложении» не сворачивается, в нём состояние данных', page.locator('#cardAbout .coll-h').count() == 0 and page.is_visible('#checkUpdBtn') and 'Обновлены' in page.inner_text('#aboutBox'))
             page.click('#s-svc .coll-h[data-k=view]'); page.click('#s-svc .coll-h[data-k=tiles]')
-            page.click('#gearBtn')
+            page.click('#gearBtn'); page.wait_for_function("!document.querySelector('#s-chart').hidden")
             check('повторное нажатие шестерни — назад, где был', page.locator('#s-chart').is_visible())
             check('на графике кнопки «раскрыть/свернуть» нет', page.locator('#foldBtn').is_hidden())
             page.click('#gearBtn'); page.click('#foldBtn')
@@ -600,14 +607,78 @@ def main():
             ctx.set_offline(False)
             ctx.close()
 
+            print('\n— «Назад» и Esc')
+            def sys_back(page):   # системная «Назад»: общая история окна (в лаунчере — вместе с iframe)
+                if page.frames[0].url.startswith(LAUNCHER): page.evaluate('history.back()')
+                else: page.go_back(wait_until='commit')
+            def scr(f):   # какой экран показан
+                return f.evaluate("['home','chart','svc'].find(k=>!document.querySelector('#s-'+k).hidden)")
+            def wait_scr(f, k):
+                f.wait_for_function(f"!document.querySelector('#s-{k}').hidden", timeout=5000)
+                return scr(f) == k
+            def back_ok(page, f, k):
+                sys_back(page); page.wait_for_timeout(250)
+                try: return wait_scr(f, k)
+                except Exception: return False
+            data = Data(files)
+            ctx = new_ctx(b, data, mobile=True); ctx.add_init_script(PUSH_SPY); page = ctx.new_page(); errs = errors_of(page)
+            page.goto(APP); wait_tiles(page)
+            check('запуск на «Главной», одна запись приложения', scr(page) == 'home' and page.evaluate("history.state&&history.state.kv") == 'home')
+            page.click('#tabs button[data-tab=chart]'); page.click('#gearBtn'); wait_scr(page, 'svc')
+            check('«Главная» → «График» → ⚙: настройки', scr(page) == 'svc')
+            check('«Назад» из настроек → «График»', back_ok(page, page, 'chart'))
+            check('«Назад» с «Графика» → «Главная»', back_ok(page, page, 'home'))
+            page.go_back(wait_until='commit'); page.wait_for_timeout(400)
+            check('«Назад» с «Главной» → выход из приложения', page.url == 'about:blank', page.url)
+            page.goto(APP); wait_tiles(page)
+            page.click('#gearBtn'); wait_scr(page, 'svc')
+            check('⚙ с «Главной» → «Назад» → «Главная»', back_ok(page, page, 'home'))
+            L0 = page.evaluate('history.length')
+            for _ in range(3):
+                page.click('#tabs button[data-tab=chart]'); wait_scr(page, 'chart')
+                page.click('#tabs button[data-tab=home]'); wait_scr(page, 'home')
+            check('вкладки туда-обратно — записи не копятся', page.evaluate('history.length') == L0, (L0, page.evaluate('history.length')))
+            page.locator('#tiles .tile[data-asset="eur"]').click(); wait_scr(page, 'chart')
+            check('плитка → «График» → «Назад» → «Главная»', back_ok(page, page, 'home'))
+            page.click('#gearBtn'); wait_scr(page, 'svc'); page.click('#tabs button[data-tab=chart]'); wait_scr(page, 'chart')
+            check('⚙ с «Главной» → вкладка «График» → «Назад» → «Главная»', back_ok(page, page, 'home'))
+            page.click('#tabs button[data-tab=chart]'); page.click('#gearBtn'); wait_scr(page, 'svc')
+            page.click('#tabs button[data-tab=home]'); page.wait_for_timeout(300)
+            check('из настроек нажатием «Главная» — на «Главную», без лишних записей', wait_scr(page, 'home') and page.evaluate('history.state.d') == 0)
+            page.click('#gearBtn'); wait_scr(page, 'svc'); page.click('#gearBtn')
+            check('повторная ⚙ снимает запись настроек', wait_scr(page, 'home') and page.evaluate('history.state.d') == 0)
+            # Esc
+            page.click('#tabs button[data-tab=chart]'); page.click('#gearBtn'); wait_scr(page, 'svc')
+            page.keyboard.press('Escape'); check('Esc из настроек → «График»', wait_scr(page, 'chart'))
+            page.keyboard.press('Escape'); check('Esc с «Графика» → «Главная»', wait_scr(page, 'home'))
+            page.evaluate("addEventListener('keydown',e=>{if(e.key==='Escape')window.__escPrev=e.defaultPrevented})")
+            page.keyboard.press('Escape'); page.wait_for_timeout(300)
+            check('Esc на «Главной» не перехватывается', scr(page) == 'home' and page.evaluate('window.__escPrev') is False)
+            check('ни одного pushState во время обработки «Назад»', page.evaluate('window.__pushInPop') == 0, page.evaluate('window.__pushInPop'))
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
             print('\n— В лаунчере (iframe)')
             data = Data(files)
-            ctx = new_ctx(b, data, mobile=True); page = ctx.new_page(); errs = errors_of(page)
+            ctx = new_ctx(b, data, mobile=True); ctx.add_init_script(PUSH_SPY); page = ctx.new_page(); errs = errors_of(page)
             page.goto(LAUNCHER); page.click('#tile')
             fr = page.frame_locator('#fr')
             fr.locator('#tiles .tile[data-asset="usdt"]').wait_for(state='attached', timeout=10000)
             fr.locator('#tiles .tile[data-asset="eur"]').click()
             check('в iframe работает график', fr.locator('#s-chart').is_visible())
+            ff = page.frame(name=None, url=lambda u: 'index.html' in u)
+            fr.locator('#gearBtn').click(); wait_scr(ff, 'svc')
+            check('лаунчер: «Назад» из настроек → «График»', back_ok(page, ff, 'chart'))
+            check('лаунчер: «Назад» с «Графика» → «Главная»', back_ok(page, ff, 'home'))
+            sys_back(page); page.wait_for_timeout(400)
+            check('лаунчер: «Назад» с «Главной» → плитки лаунчера', page.locator('#tiles').is_visible() and page.locator('#fr').count() == 0)
+            page.click('#tile'); fr.locator('#tiles .tile[data-asset="usdt"]').wait_for(state='attached', timeout=10000)
+            ff = page.frame(name=None, url=lambda u: 'index.html' in u)
+            fr.locator('#tabs button[data-tab=chart]').click(); fr.locator('#gearBtn').click(); wait_scr(ff, 'svc')
+            page.keyboard.press('Escape'); check('лаунчер: Esc из настроек → «График»', wait_scr(ff, 'chart'))
+            page.keyboard.press('Escape'); check('лаунчер: Esc с «Графика» → «Главная»', wait_scr(ff, 'home'))
+            check('лаунчер: приложение не закрылось раньше времени', page.locator('#fr').count() == 1)
+            check('лаунчер: ни одного pushState во время «Назад»', ff.evaluate('window.__pushInPop') == 0)
             check('нет ошибок JS', not errs, errs)
             ctx.close()
             b.close()

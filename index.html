@@ -299,7 +299,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.19', APP_DATE='26.12.2026';
+const APP_VERSION='1.20', APP_DATE='26.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -725,7 +725,7 @@ async function renderEcon(g,opt){
   }
 }
 for(const gk of Object.keys(ECON))$('#rows-'+gk).addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(!b)return;
-  S.group=b.dataset.group;S.asset=b.dataset.asset;saveS();showTab('chart');});
+  S.group=b.dataset.group;S.asset=b.dataset.asset;saveS();go('chart');});
 // золото, серебро: строка «Слиток 10 г: покупка / продажа» (ПриватБанк), если есть в данных и не выключена
 function barHTML(k){
   if((k!=='gold'&&k!=='silver')||hidden(k+'-bank'))return '';
@@ -739,7 +739,7 @@ function fitTiles(){for(const v of document.querySelectorAll('#tiles .t-bar-v,#t
 addEventListener('resize',()=>{if(!$('#s-home').hidden)fitTiles();});
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
   const a=ASSETS.find(x=>x.k===b.dataset.asset);S.group=blockOf(a.k);S.asset=a.k;
-  if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide==='both'?'sell':S.tileSide;saveS();showTab('chart');});
+  if(a.src)S.src=S.tileSrc;if(a.side)S.side=S.tileSide==='both'?'sell':S.tileSide;saveS();go('chart');});
 
 /* ---------- график ---------- */
 let chartGen=0,CH=null;
@@ -968,7 +968,34 @@ function showTab(t){
   scrollTo(0,0);
   return render();
 }
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);});
+/* ---------- «Назад» и Esc ----------
+   «Главная» — нижняя запись истории (d:0); «График» — запись поверх (d:1); «Настройки» — поверх текущей вкладки (d+1).
+   Экран меняется по popstate из history.state; в ответ на popstate pushState не вызывается никогда
+   (Chrome на Android считает это ловушкой и следующей «Назад» закрывает приложение). */
+const navD=()=>(history.state&&history.state.kv&&history.state.d)||0;
+function go(t){
+  const cur=S.tab,d=navD();
+  if(t===cur)return showTab(t);
+  if(t==='svc'){history.pushState({kv:'svc',d:d+1},'');return showTab('svc');}
+  if(cur==='svc'){                                   // из настроек нажатием на вкладку
+    if(t===S.lastTab){history.back();return;}          // туда, откуда открыли, — снять запись настроек
+    if(t==='home'){history.go(-d);return;}             // на «Главную» — снять всё
+    history.replaceState({kv:'chart',d},'');return showTab('chart');   // настройки поверх «Главной» → «График» на их месте
+  }
+  if(t==='chart'){history.pushState({kv:'chart',d:d+1},'');return showTab('chart');}
+  if(d>0){history.go(-d);return;}                    // «График» → «Главная» — назад, записи не копятся
+  history.replaceState({kv:'home',d:0},'');return showTab('home');
+}
+addEventListener('popstate',e=>{
+  const st=e.state&&e.state.kv?e.state:{kv:'home',d:0};
+  showTab(['home','chart','svc'].includes(st.kv)?st.kv:'home');
+});
+// Esc на ПК — как «Назад»; на «Главной» не перехватывается (выход — лаунчер или система)
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||S.tab==='home'||navD()<1)return;
+  e.preventDefault();history.back();
+});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab);});
 // кнопка в шапке: раскрыть все блоки экрана (если хоть один свёрнут) или свернуть все; на графике её нет
 const FOLD_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>';
 const FOLD_CLOSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5"/><path d="M7 18l5-5 5 5"/></svg>';
@@ -987,7 +1014,7 @@ $('#foldBtn').addEventListener('click',()=>{
   renderFold();
 });
 // шестерня: открыть настройки; повторное нажатие — вернуться, где был
-$('#gearBtn').addEventListener('click',()=>showTab(S.tab==='svc'?(S.lastTab||'home'):'svc'));
+$('#gearBtn').addEventListener('click',()=>{if(S.tab==='svc'){if(navD()>0)history.back();else showTab(S.lastTab||'home');}else go('svc');});
 
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
 
@@ -1005,7 +1032,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 applyView();
 (async()=>{
   await loadLatestCached();
-  showTab(['home','chart','svc'].includes(S.tab)?S.tab:'home');   // сразу из кэша
+  // запуск всегда на «Главной», одна запись в истории — иначе «Назад» сразу вышла бы из приложения
+  history.replaceState({kv:'home',d:0},'');S.lastTab='home';
+  showTab('home');   // сразу из кэша
   await refresh(!latest,true);
   purgeOld();
 })();
