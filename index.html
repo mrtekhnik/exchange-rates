@@ -117,10 +117,10 @@
     -webkit-appearance:none; appearance:none; background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23566378' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;}
   .seg.chips button{flex:0 0 auto; min-height:34px; padding:5px 13px; border-radius:17px; background:var(--surface);}
   .seg.chips button.on{background:var(--primary-soft); color:var(--ink); border:2px solid var(--primary); padding:4px 12px; font-weight:700;}
-  .seg.segc{gap:0; padding:3px; border-radius:var(--radius-sm); background:var(--btn-bg);}
-  .seg.segc button{min-height:32px; border:none; background:none; border-radius:8px;}
-  .seg.segc button.on{background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.22);}
-  :root[data-theme="dark"] .seg.segc button.on{background:#3A4A66; color:#E8ECF2;}
+.seg.segc{gap:0; padding:3px; border-radius:22px; background:var(--btn-bg); border:1px solid var(--pline);}
+  .seg.segc button{min-height:32px; border:none; background:none; border-radius:18px; color:var(--ink); font-weight:600;}
+  .seg.segc button.on{background:var(--primary); color:#fff; font-weight:700;}
+  :root[data-theme="dark"] .seg.segc button.on{background:#4F6794; color:#fff;}
   .seg.per{gap:4px; margin:10px 0 0;}
   .seg.per button{min-height:28px; padding:3px 2px; border-radius:14px; border-color:var(--border); background:none; color:var(--ink-soft); font-size:calc(13px * var(--fs));}
   .seg.per button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
@@ -299,7 +299,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.18', APP_DATE='26.12.2026';
+const APP_VERSION='1.19', APP_DATE='26.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
