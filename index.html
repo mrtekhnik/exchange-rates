@@ -104,6 +104,7 @@
   .t-bar{margin-top:6px; padding-top:6px; border-top:1px solid var(--border);}
   .t-bar-l{font-size:calc(13px * var(--fs)); color:var(--ink-soft);}
   .t-bar-v{font-size:calc(15px * var(--fs)); font-weight:600; margin-top:1px; white-space:nowrap; overflow:hidden;}
+  .t-oz-chg{font-size:calc(12.5px * var(--fs)); font-weight:500; margin-left:2px;}
   .t-bar-v i{font-style:normal; font-weight:400; color:var(--ink-soft); margin:0 3px;}
   .tiles-note{font-size:calc(13px * var(--fs)); color:var(--ink-soft); margin-top:10px;}
 
@@ -211,7 +212,7 @@
   </section>
   <section class="card hcoll" id="card-metal" data-k="metal">
     <h2 class="coll-h" data-k="metal"><span class="grow">Металлы</span><button type="button" class="info-btn" data-info="info-metal" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
-    <p class="card-info" id="info-metal" hidden>Учётная цена НБУ, грн за грамм; изменение — к прошлому дню. «Слиток 10 г» — цена ПриватБанка за грамм нового слитка (I категория): банк покупает / продаёт.</p>
+    <p class="card-info" id="info-metal" hidden>Учётная цена НБУ, грн за грамм; изменение — к прошлому дню. «Унция, $» — та же цена в долларах за тройскую унцию (31,1035 г) по курсу НБУ, почти мировая. «Слиток 10 г» — цена ПриватБанка за грамм нового слитка (I категория): банк покупает / продаёт.</p>
     <div class="tiles" id="tiles-metal"></div>
   </section>
   <section class="card hcoll" id="card-crypto" data-k="crypto">
@@ -299,7 +300,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.20', APP_DATE='26.12.2026';
+const APP_VERSION='1.21', APP_DATE='28.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -357,13 +358,19 @@ const SPARSE=new Set(['ovdp-1y']);                                // тольк�
 const STEP=new Set(['key-rate']);                                 // меняется скачками — изменение «с даты»
 const NBU_ONLY=new Set(['gold','silver','pln','gbp','chf','cny','eurusd']);
 const SRC={card:'Карта',cash:'Касса',nbu:'НБУ'};
-const MSRC={nbu:'НБУ',bank:'Слиток'};   // золото и серебро: учётная цена НБУ или слиток 10 г ПриватБанка
+// золото и серебро: учётная цена НБУ, она же в $ за тройскую унцию (расчёт) или слиток 10 г ПриватБанка
+const OZ_ITEMS=[['gold-oz','Золото, $/унц'],['silver-oz','Серебро, $/унц']];
 const BANK_ITEMS=[['gold-bank','Золото, слиток'],['silver-bank','Серебро, слиток']];
 // источники для графика: валюты — карта/касса/НБУ; металлы — НБУ/слиток (если слиток есть в данных и не выключен)
 function srcsOf(a){
   if(!a)return null;
   if(a.src)return SRC;
-  if((a.k==='gold'||a.k==='silver')&&(!latest||latestOf(a.k+'-bank-sell'))&&!hidden(a.k+'-bank'))return MSRC;
+  if(a.k==='gold'||a.k==='silver'){
+    const m={nbu:'НБУ'};
+    if(!hidden(a.k+'-oz'))m.oz='$/унц';
+    if((!latest||latestOf(a.k+'-bank-sell'))&&!hidden(a.k+'-bank'))m.bank='Слиток';
+    return Object.keys(m).length>1?m:null;
+  }
   return null;
 }
 const srcOf=a=>{const m=srcsOf(a);return m?(S.src in m?S.src:Object.keys(m)[0]):null;};
@@ -372,6 +379,7 @@ const PERIODS=[{k:'1',l:'1 д',days:1},{k:'7',l:'7 д',days:7},{k:'30',l:'30 д'
 const DIGITS={'eurusd-nbu':4,'btc-buy':0,'btc-sell':0,'usdt-buy':4,'usdt-sell':4,'cpi-yoy':1,'cpi-mom':1};
 function seriesId(a,src,side){
   if((a==='gold'||a==='silver')&&src==='bank')return `${a}-bank-${side}`;   // слиток 10 г ПриватБанка
+  if((a==='gold'||a==='silver')&&src==='oz')return a+'-oz';                 // $ за тройскую унцию (расчёт)
   if(NBU_ONLY.has(a))return a+'-nbu';
   if(a==='usd'||a==='eur')return src==='nbu'?a+'-nbu':`${a}-${src}-${side}`;
   return `${a}-${side}`;
@@ -470,15 +478,19 @@ async function purgeOld(){   // почасовые старше 40 дней бо
 
 /* ---------- данные серий ---------- */
 // расчётные ряды (в rates их нет): EUR/USD по НБУ = курс евро НБУ / курс доллара НБУ
-const CALC={'eurusd-nbu':{a:'eur-nbu',b:'usd-nbu',title:'EUR/USD, НБУ',unit:'USD',source:'НБУ (расчёт: EUR / USD)'}};
-const ratio=(x,y)=>Math.round(x/y*1e6)/1e6;
+// золото и серебро в $ за тройскую унцию: учётная цена НБУ (грн/г) / курс USD НБУ × 31,1034768 г
+const OZ=31.1034768;
+const CALC={'eurusd-nbu':{a:'eur-nbu',b:'usd-nbu',title:'EUR/USD, НБУ',unit:'USD',source:'НБУ (расчёт: EUR / USD)'},
+  'gold-oz':{a:'gold-nbu',b:'usd-nbu',m:OZ,title:'Золото, $ за унцию',unit:'$/унц',source:'НБУ (расчёт: грн/г / USD × 31,1035)'},
+  'silver-oz':{a:'silver-nbu',b:'usd-nbu',m:OZ,title:'Серебро, $ за унцию',unit:'$/унц',source:'НБУ (расчёт: грн/г / USD × 31,1035)'}};
+const ratio=(x,y,m)=>Math.round(x*(m||1)/y*1e6)/1e6;
 function latestOf(id){
   if(!latest)return undefined;
   const c=CALC[id];
   if(!c)return latest.series.find(s=>s.id===id);
   const A=latest.series.find(s=>s.id===c.a),B=latest.series.find(s=>s.id===c.b);
   if(!A||!B||!B.value)return undefined;
-  return {id,title:c.title,unit:c.unit,source:c.source,time:A.time<B.time?A.time:B.time,value:ratio(A.value,B.value)};
+  return {id,title:c.title,unit:c.unit,source:c.source,time:A.time<B.time?A.time:B.time,value:ratio(A.value,B.value,c.m)};
 }
 // ряд из файла; расчётный — из двух рядов по совпадающим датам (open, high, low, close — отношением close)
 function serOf(f,id){
@@ -487,7 +499,7 @@ function serOf(f,id){
   const A=f.series.find(x=>x.id===c.a),B=f.series.find(x=>x.id===c.b);if(!A||!B)return undefined;
   const bm=new Map(B.points.map(p=>[p[0],p]));
   const pts=[];for(const p of A.points){const q=bm.get(p[0]);if(!q||!q[q.length-1])continue;
-    if(p.length>2){const v=ratio(p[4],q[4]);pts.push([p[0],v,v,v,v]);}else pts.push([p[0],ratio(p[1],q[1])]);}
+    if(p.length>2){const v=ratio(p[4],q[4],c.m);pts.push([p[0],v,v,v,v]);}else pts.push([p[0],ratio(p[1],q[1],c.m)]);}
   return {id,points:pts};
 }
 const metaOf=id=>{const s=latestOf(id);return s||{id,title:id,unit:''};};
@@ -633,12 +645,14 @@ async function renderHome(opt){
     const s=latestOf(id);
     const d=digitsOf(id);
     const prev=s?await prevDayValue(id,opt):null;
+    const oz=(a.k==='gold'||a.k==='silver')&&!hidden(a.k+'-oz')?latestOf(a.k+'-oz'):null;
+    const ozPrev=oz?await prevDayValue(a.k+'-oz',opt):null;
     if(g!==homeGen)return;
     const cls=['tile','c-'+a.color];if(!mainSet.has(a.k))cls.push('extra');
     html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
       <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
       <div class="t-val${buy?' both':''}">${!s?'—':buy?`${fmtNum(buy.value,d)}<i>/</i>${fmtNum(s.value,d)}`:fmtNum(s.value,d)}</div>
-      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div>${barHTML(a.k)}</button>`);
+      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div>${ozHTML(oz,ozPrev)}${barHTML(a.k)}</button>`);
   }
   el.innerHTML=html.join('');
   setBlock(blk,shown.length);
@@ -727,6 +741,11 @@ async function renderEcon(g,opt){
 for(const gk of Object.keys(ECON))$('#rows-'+gk).addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(!b)return;
   S.group=b.dataset.group;S.asset=b.dataset.asset;saveS();go('chart');});
 // золото, серебро: строка «Слиток 10 г: покупка / продажа» (ПриватБанк), если есть в данных и не выключена
+// строка «Унция, $» под учётной ценой НБУ
+function ozHTML(oz,prev){
+  if(!oz)return '';
+  return `<div class="t-bar t-oz"><div class="t-bar-l">Унция, $</div><div class="t-bar-v">${fmtNum(oz.value,2)} <span class="t-oz-chg">${chgHTML(oz.value,prev,2,true)}</span></div></div>`;
+}
 function barHTML(k){
   if((k!=='gold'&&k!=='silver')||hidden(k+'-bank'))return '';
   const b=latestOf(k+'-bank-buy'),sl=latestOf(k+'-bank-sell');if(!b&&!sl)return '';
@@ -791,6 +810,7 @@ async function renderChart(opt){
   const useDaily=isDailyOnly(id)||P.k==='all'||P.days>HOURLY_MAX_DAYS;
   const how=MONTHLY.has(id)?'По месяцам: точка на 1-е число месяца, к которому относятся данные; без промежуточных значений.'
     :SPARSE.has(id)?'Только дни аукционов — точки соединены линией.'
+    :/-oz$/.test(id)?'Учётная цена НБУ, пересчитанная в доллары: грн за грамм / курс доллара НБУ × 31,1035 (граммов в тройской унции) — почти мировая цена на дату НБУ. По дням.'
     :/-bank-/.test(id)?'Слиток 10 г ПриватБанка, грн за грамм. 1 и 7 дней — по часам, месяц и больше — по дням. История — с 23.12.2026.'
     :c.gk==='fuel'?'По рабочим дням.':c.gk==='rates'?'По дням.'
     :`${useDaily?'По дням (курс закрытия дня).':'По часам.'} 1 и 7 дней — по часам (дни без почасовых данных — по закрытию дня), месяц и больше — по дням; НБУ и металлы — всегда по дням. У каждого курса своё начало: НБУ — с 2015, касса — с 2020, крипта — с конца 2024, карта — с 20.12.2026.`;
@@ -921,7 +941,7 @@ function renderSvc(){
   $('#selTileSrc').value=S.tileSrc;$('#selTileSide').value=S.tileSide;
   // группы — как разделы главной и графика; слитки — в «Металлах»
   const kg=GROUPS.filter(([k])=>isK(k)).map(([k,n])=>{const items=HOME_BLOCKS.find(b=>b.k===k).items.map(x=>[x,ASSETS.find(a=>a.k===x).name]);
-    if(k==='metal')items.push(...BANK_ITEMS.filter(([b])=>!latest||latestOf(b+'-sell')));return [n,items];});
+    if(k==='metal')items.push(...OZ_ITEMS,...BANK_ITEMS.filter(([b])=>!latest||latestOf(b+'-sell')));return [n,items];});
   const grp=[...kg,...Object.values(ECON).map(G=>[G.name,G.items.filter(([id])=>!latest||latestOf(id))])];
   $('#showBox').innerHTML=grp.map(([n,items])=>`<div class="set-title">${n}</div>${
     items.map(([k,l])=>`<label class="chk-row"><span>${l}</span><input type="checkbox" data-v="${k}" ${hidden(k)?'':'checked'}></label>`).join('')}`).join('');
