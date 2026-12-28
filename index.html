@@ -83,6 +83,18 @@
 
   .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
   @media (min-width:560px){ .tiles{grid-template-columns:repeat(3,1fr);} }
+  /* ПК: экран — по ширине окна (до 1600 px), плитки — сколько поместится, не уже 170 px */
+  /* ПК (окно от 900 px): главная — по ширине окна (до 1600 px); блоки встают рядом, ширина блока — по числу его плиток (--n),
+     остаток строки делят поровну; плитки — не уже 170 px. График и настройки — по центру, не шире 960 и 720 px */
+  @media (min-width:900px){
+    #s-home{max-width:min(1600px, calc(100vw - 48px)); display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; align-content:flex-start;}
+    #s-home #tiles{display:contents;}
+    #s-home > .stale-box{flex-basis:100%;}
+    #s-home .card{margin:0; flex:1 1 calc(var(--n,2) * 184px + 64px); min-width:0;}
+    #s-home .tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));}
+    #s-chart{max-width:960px;}
+    .tabs{max-width:640px;}
+  }
   .tile{position:relative; text-align:left; background:var(--bg); border:1px solid var(--pline); border-radius:var(--radius-sm); padding:10px 12px; color:var(--ink); min-width:0;}
   .tile .t-name{font-size:calc(13px * var(--fs)); font-weight:600; color:var(--accent-ink); display:flex; justify-content:space-between; gap:6px;}
   .tile .t-unit{font-weight:400; color:var(--ink-soft); font-size:calc(13px * var(--fs)); white-space:nowrap;}
@@ -90,6 +102,7 @@
   .tile .t-val.both{font-size:calc(16px * (1 + (var(--fs) - 1) * .5)); margin-top:7px; margin-bottom:1px;}
   .tile .t-val.both i{font-style:normal; color:var(--ink-soft); font-weight:400; margin:0 3px;}
   .tile .t-chg{font-size:calc(13px * var(--fs)); margin-top:2px; white-space:nowrap; color:var(--ink-soft);}
+  .tile .t-spark{display:block; width:100%; height:22px; margin-top:6px; opacity:.85;}
   .up{color:var(--pos-ink) !important;} .down{color:var(--danger-ink) !important;}
   .rows{display:flex; flex-direction:column;}
   .row{display:flex; align-items:center; gap:10px; width:100%; background:transparent; border:none; border-bottom:1px solid var(--border); padding:9px 0; color:var(--ink); text-align:left;}
@@ -116,21 +129,24 @@
   /* график: раздел — список; пункты — светлые круглые; источник и сторона — полоса; периоды — низкие, под графиком */
   .dd{display:block; width:100%; min-height:40px; margin:0 0 12px; padding:8px 36px 8px 12px; border-radius:var(--radius-sm); border:1px solid var(--pline); color:var(--ink); font:500 calc(15px * var(--fs)) inherit; font-family:inherit;
     -webkit-appearance:none; appearance:none; background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23566378' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;}
-  .seg.chips button{flex:0 0 auto; min-height:34px; padding:5px 13px; border-radius:17px; background:var(--surface);}
-  .seg.chips button.on{background:var(--primary-soft); color:var(--ink); border:2px solid var(--primary); padding:4px 12px; font-weight:700;}
+  /* все неактивные кнопки графика — в одном тоне: фон --btn-bg, рамка --pline, текст --ink; выбранная — заливка цветом шапки */
+  .seg.chips button{flex:0 0 auto; min-height:34px; padding:5px 13px; border-radius:17px;}
+  .seg.chips button.on{font-weight:700;}
+  .seg.chips button.more{color:var(--ink-soft); border-style:dashed;}
+  :root[data-theme="dark"] .seg.chips button.on,:root[data-theme="dark"] .seg.per button.on{background:#4F6794; border-color:#4F6794;}
 .seg.segc{gap:0; padding:3px; border-radius:22px; background:var(--btn-bg); border:1px solid var(--pline);}
   .seg.segc button{min-height:32px; border:none; background:none; border-radius:18px; color:var(--ink); font-weight:600;}
   .seg.segc button.on{background:var(--primary); color:#fff; font-weight:700;}
   :root[data-theme="dark"] .seg.segc button.on{background:#4F6794; color:#fff;}
   .seg.per{gap:4px; margin:10px 0 0;}
-  .seg.per button{min-height:28px; padding:3px 2px; border-radius:14px; border-color:var(--border); background:none; color:var(--ink-soft); font-size:calc(13px * var(--fs));}
-  .seg.per button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
+  .seg.per button{min-height:28px; padding:3px 2px; border-radius:14px; font-size:calc(13px * var(--fs));}
 
   .chart-wrap{position:relative; margin:4px -4px 0; user-select:none; touch-action:pan-y;}
   #chart{display:block; width:100%; height:240px;}
   @media (min-width:700px){ #chart{height:300px;} }
   #chart text{font-size:11px; fill:var(--ink-soft);}
-  .tip{position:absolute; top:0; transform:translateX(-50%); background:var(--toast-bg); color:#fff; border-radius:8px; padding:4px 8px; font-size:calc(13px * var(--fs)); white-space:nowrap; pointer-events:none;}
+  .tip{position:absolute; top:0; transform:translateX(-50%); background:var(--toast-bg); color:#fff; border-radius:8px; padding:5px 10px; font-size:calc(14.5px * var(--fs)); white-space:nowrap; pointer-events:none; box-shadow:0 2px 6px rgba(0,0,0,.25);}
+  .tip b{font-size:calc(16px * var(--fs));}
   .tip b{font-weight:600;}
   .empty{padding:60px 0; text-align:center; color:var(--ink-soft); font-size:calc(14px * var(--fs));}
   .cur-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0 0 8px;}
@@ -300,7 +316,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.21', APP_DATE='28.12.2026';
+const APP_VERSION='1.22', APP_DATE='28.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -569,15 +585,17 @@ async function prevDayValue(id,opt){
   }
   return null;
 }
-function chgHTML(v,prev,d,short,pp){
+// home — на главной: без изменения ничего не пишем («= 0 %» лишнее), на графике — пишем
+function chgHTML(v,prev,d,short,pp,home){
+  const Z=home?'<span class="zero">&nbsp;</span>':null;
   if(prev==null||!isFinite(prev)||(prev===0&&!pp))return '<span>—</span>';
   const df=v-prev;
   if(pp){   // ставки и инфляция — изменение в процентных пунктах
-    if(Math.abs(df)<0.5*10**-d)return '<span>= 0 п.п.</span>';
+    if(Math.abs(df)<0.5*10**-d)return Z||'<span>= 0 п.п.</span>';
     return `<span class="${df>0?'up':'down'}">${df>0?'▲':'▼'} ${fmtNum(Math.abs(df),d)} п.п.</span>`;
   }
   const pct=df/prev*100;
-  if(Math.abs(df)<0.5*10**-d&&Math.abs(pct)<0.005)return '<span>= 0 %</span>';
+  if(Math.abs(df)<0.5*10**-d&&Math.abs(pct)<0.005)return Z||'<span>= 0 %</span>';
   const cls=df>0?'up':'down',ar=df>0?'▲':'▼';
   const pctS=fmtNum(Math.abs(pct),Math.abs(pct)<0.1?2:1)+' %';
   return `<span class="${cls}">${ar} ${short?'':fmtNum(Math.abs(df),d)+' · '}${pctS}</span>`;
@@ -652,13 +670,14 @@ async function renderHome(opt){
     html.push(`<button type="button" class="${cls.join(' ')}" data-asset="${a.k}" data-sid="${id}">
       <div class="t-name"><span>${a.name}</span><span class="t-unit">${s?unitLabel(s.unit):''}</span></div>
       <div class="t-val${buy?' both':''}">${!s?'—':buy?`${fmtNum(buy.value,d)}<i>/</i>${fmtNum(s.value,d)}`:fmtNum(s.value,d)}</div>
-      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver'):''}</div>${ozHTML(oz,ozPrev)}${barHTML(a.k)}</button>`);
+      <div class="t-chg">${s?chgHTML(s.value,prev,d,a.k==='btc'||a.k==='eth'||a.k==='usdt'||a.k==='gold'||a.k==='silver',false,true):''}</div>${s?'<svg class="t-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg>':''}${ozHTML(oz,ozPrev)}${barHTML(a.k)}</button>`);
   }
   el.innerHTML=html.join('');
   setBlock(blk,shown.length);
   }
   fitTiles();
   await renderEcon(g,opt);
+  sparks(g,opt);
 }
 // главные показатели блока (видны в свёрнутом): из main те, что включены, недостающие — первыми по порядку
 function mainOf(blk,shown){
@@ -672,6 +691,8 @@ function mainOf(blk,shown){
 function setBlock(blk,n){
   const c=$('#card-'+blk.k);c.hidden=!n;
   const open=!!(S.homeOpen||{})[blk.k];c.classList.toggle('is-open',open);
+  // ПК: ширина блока — по числу видимых плиток (свёрнутый — главные)
+  c.style.setProperty('--n',Math.max(2,open?n:c.querySelectorAll('[data-asset]:not(.extra)').length));
   c.classList.toggle('no-main',!!blk.main&&!blk.main.length);
   c.querySelector('.chev').textContent=open?'▴':'▾';
   if(blk.mark)markBlock(blk,open);
@@ -721,10 +742,10 @@ async function renderEcon(g,opt){
       const s=latestOf(id),d=digitsOf(id),pp=isPct(s.unit),prev=await prevPoint(id,opt);
       if(g!==homeGen)return;
       const day=s.time.slice(0,10);if(day>lastDay)lastDay=day;
-      const chg=prev?chgHTML(s.value,prev.v,d,false,pp):'<span>—</span>';
+      const chg=prev?chgHTML(s.value,prev.v,d,false,pp,true):'<span>—</span>';
       if(gk==='fuel'){
         html.push(`<button type="button" class="tile${mainSet.has(id)?'':' extra'}" data-group="${gk}" data-asset="${id}" data-sid="${id}">
-          <div class="t-name"><span>${name}</span><span class="t-unit">${s.unit}</span></div><div class="t-val">${fmtNum(s.value,d)}</div><div class="t-chg">${chg}</div></button>`);
+          <div class="t-name"><span>${name}</span><span class="t-unit">${s.unit}</span></div><div class="t-val">${fmtNum(s.value,d)}</div><div class="t-chg">${chg}</div><svg class="t-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></button>`);
       }else{
         const sub=STEP.has(id)&&prev?`с ${fmtD(prev.since)}`:gk==='cpi'?'':MONTHLY.has(id)?fmtMon(day):fmtD(day);
         html.push(`<button type="button" class="row${mainSet.has(id)?'':' extra'}" data-group="${gk}" data-asset="${id}" data-sid="${id}">
@@ -741,10 +762,24 @@ async function renderEcon(g,opt){
 for(const gk of Object.keys(ECON))$('#rows-'+gk).addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(!b)return;
   S.group=b.dataset.group;S.asset=b.dataset.asset;saveS();go('chart');});
 // золото, серебро: строка «Слиток 10 г: покупка / продажа» (ПриватБанк), если есть в данных и не выключена
+// мини-график за 7 дней под числом плитки — валюты, металлы, крипта, топливо (тот же ряд, что на плитке; почасовые точки, где есть)
+async function sparks(g,opt){
+  for(const t of document.querySelectorAll('#tiles .tile[data-sid],#rows-fuel .tile[data-sid]')){
+    const sv=t.querySelector('.t-spark');if(!sv)continue;
+    let pts=[];try{pts=await seriesPoints(t.dataset.sid,'7',opt);}catch(e){}
+    if(g!==homeGen)return;
+    if(pts.length<2){sv.remove();continue;}
+    const t0=pts[0][0],t1=pts[pts.length-1][0];
+    let lo=Infinity,hi=-Infinity;for(const p of pts){if(p[1]<lo)lo=p[1];if(p[1]>hi)hi=p[1];}
+    const k=hi>lo?18/(hi-lo):0;
+    const d=pts.map((p,i)=>(i?'L':'M')+((p[0]-t0)/((t1-t0)||1)*100).toFixed(2)+' '+(hi>lo?20-(p[1]-lo)*k:11).toFixed(2)).join(' ');
+    sv.innerHTML=`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+}
 // строка «Унция, $» под учётной ценой НБУ
 function ozHTML(oz,prev){
   if(!oz)return '';
-  return `<div class="t-bar t-oz"><div class="t-bar-l">Унция, $</div><div class="t-bar-v">${fmtNum(oz.value,2)} <span class="t-oz-chg">${chgHTML(oz.value,prev,2,true)}</span></div></div>`;
+  return `<div class="t-bar t-oz"><div class="t-bar-l">Унция, $</div><div class="t-bar-v">${fmtNum(oz.value,2)} <span class="t-oz-chg">${chgHTML(oz.value,prev,2,true,false,true)}</span></div></div>`;
 }
 function barHTML(k){
   if((k!=='gold'&&k!=='silver')||hidden(k+'-bank'))return '';
@@ -762,6 +797,7 @@ $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b
 
 /* ---------- график ---------- */
 let chartGen=0,CH=null;
+const FX_MAIN=['usd','eur','eurusd'];   // главные валюты на графике
 function segHTML(el,items,cur,attr){el.innerHTML=items.map(([k,l])=>`<button type="button" data-${attr}="${k}" class="${k===cur?'on':''}">${l}</button>`).join('');}
 // что выбрано на графике: группа, пункт, id ряда (выключенные в «Показывать» не предлагаются)
 function groupItems(gk){
@@ -782,7 +818,17 @@ function renderChartControls(){
   const c=chartSel(),a=c.a;
   const groups=GROUPS.filter(([k])=>groupItems(k).length);
   const sg=$('#selGroup');sg.innerHTML=groups.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sg.value=c.gk;
-  segHTML($('#segAsset'),c.items,c.key,'v');
+  // «Валюты»: сначала три главных, остальные — за кнопкой «Ещё» (раскрыты, если выбрана одна из них)
+  let items=c.items,more='';
+  if(c.gk==='fx'){
+    const extra=items.filter(([k])=>!FX_MAIN.includes(k));
+    if(extra.length){
+      const open=S.fxMore||extra.some(([k])=>k===c.key);
+      if(!open)items=items.filter(([k])=>FX_MAIN.includes(k));
+      more=`<button type="button" class="more" data-more="1">${open?'Меньше':'Ещё '+extra.length}</button>`;
+    }
+  }
+  segHTML($('#segAsset'),items,c.key,'v');$('#segAsset').insertAdjacentHTML('beforeend',more);
   const srcs=srcsOf(a),src=srcOf(a);
   $('#segSrc').hidden=!srcs;if(srcs)segHTML($('#segSrc'),Object.entries(srcs),src,'v');
   const sideOn=a&&((a.side&&!(a.src&&src==='nbu'))||src==='bank');
@@ -791,7 +837,8 @@ function renderChartControls(){
   return c;
 }
 $('#selGroup').addEventListener('change',e=>{S.group=e.target.value;S.asset='';saveS();renderChart();});
-$('#segAsset').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.group=chartSel().gk;S.asset=b.dataset.v;saveS();renderChart();});
+$('#segAsset').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.more){const c=chartSel();S.fxMore=!(S.fxMore||!FX_MAIN.includes(c.key));if(!S.fxMore&&!FX_MAIN.includes(c.key))S.asset='usd';saveS();renderChart();return;}S.group=chartSel().gk;S.asset=b.dataset.v;saveS();renderChart();});
 $('#segSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.src=b.dataset.v;saveS();renderChart();});
 $('#segSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.side=b.dataset.v;saveS();renderChart();});
 $('#segPer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.group=chartSel().gk;S.per=b.dataset.v;saveS();renderChart();});
@@ -880,8 +927,8 @@ function drawChart(){
   // одиночная точка (после пропуска или единственная) — кружком, иначе её не видно
   pts.forEach((p,i)=>{const solo=(i===0||p[0]-pts[i-1][0]>gapOf(pts[i-1],p))&&(i===pts.length-1||pts[i+1][0]-p[0]>gapOf(p,pts[i+1]));
     if(solo)h+=`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="var(--line)"/>`;});
-  h+=`<line id="hx" y1="${T-4}" y2="${B}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
-  h+=`<circle id="hd" r="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="2" visibility="hidden"/>`;
+  h+=`<line id="hx" y1="${T-4}" y2="${B}" stroke="var(--ink-soft)" stroke-width="1.5" visibility="hidden"/>`;
+  h+=`<circle id="hd" r="5.5" fill="var(--surface)" stroke="var(--line)" stroke-width="2.5" visibility="hidden"/>`;
   svg.innerHTML=h;svg.dataset.n=String(pts.length);
   geo={X,Y,W};
 }
@@ -904,8 +951,23 @@ function showTip(i){
 }
 function hideTip(){$('#tip').hidden=true;const hx=$('#hx'),hd=$('#hd');if(hx)hx.setAttribute('visibility','hidden');if(hd)hd.setAttribute('visibility','hidden');}
 const cw=$('#chartWrap');
-cw.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)showTip(pointAt(e.clientX));});
-cw.addEventListener('pointerdown',e=>showTip(pointAt(e.clientX)));
+// Мышь — точка под курсором. Палец: прокрутка (вертикально) точку не трогает; точку выбирает касание без сдвига
+// или ведение пальцем вдоль графика (горизонтально). Вертикальную прокрутку браузер забирает сам (touch-action: pan-y → pointercancel).
+let tp=null;
+cw.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){showTip(pointAt(e.clientX));return;}tp={x:e.clientX,y:e.clientY,drag:false};});
+cw.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'){showTip(pointAt(e.clientX));return;}
+  if(!tp)return;
+  const dx=Math.abs(e.clientX-tp.x),dy=Math.abs(e.clientY-tp.y);
+  if(!tp.drag&&dx>12&&dx>dy*1.5)tp.drag=true;
+  if(tp.drag)showTip(pointAt(e.clientX));
+});
+cw.addEventListener('pointerup',e=>{
+  if(e.pointerType==='mouse'||!tp)return;
+  if(!tp.drag&&Math.abs(e.clientX-tp.x)<10&&Math.abs(e.clientY-tp.y)<10)showTip(pointAt(e.clientX));
+  tp=null;
+});
+cw.addEventListener('pointercancel',()=>{tp=null;});
 cw.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip();});
 let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$('#s-chart').hidden)drawChart();},120);});
 
