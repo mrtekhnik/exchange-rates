@@ -608,7 +608,7 @@ def main():
             page.screenshot(path=os.path.join(SHOTS, 'phone_home_both.png'))
             page.locator('#tiles .tile[data-asset="btc"]').click()
             page.wait_for_function("document.querySelector('#segSide .on')")
-            check('«Оба»: плитка открывает график продажи', page.text_content('#segSide .on') == 'Продажа')
+            check('«Оба»: плитка открывает график в «Оба»', page.text_content('#segSide .on') == 'Оба')
             check('нет ошибок JS', not errs, errs)
             ctx.close()
 
@@ -638,7 +638,8 @@ def main():
             check('на главной нет «= 0»', '= 0' not in page.inner_text('#s-home'))
             zero = page.evaluate("chgHTML(10,10,2,false,false,true)")
             check('без изменения на главной — пусто, на графике — «= 0 %»', 'zero' in zero and '= 0' not in zero and '= 0 %' in page.evaluate("chgHTML(10,10,2)"), zero)
-            page.click('#tabs button[data-tab=chart]'); page.click('#segSrc button[data-v=nbu]'); page.click('#segPer button[data-v="365"]'); page.wait_for_timeout(800)   # НБУ за год — точки по всей ширине
+            page.click('#tabs button[data-tab=chart]'); page.click('#segSrc button[data-v=nbu]'); page.click('#segPer button[data-v="365"]')   # НБУ за год — точки по всей ширине
+            page.wait_for_function("CH&&CH.id==='usd-nbu'&&+document.querySelector('#chart').dataset.n>50&&document.querySelector('#stats .stat')", timeout=8000); page.wait_for_timeout(300)
             cdp = ctx.new_cdp_session(page)
             bx = page.locator('#chart').bounding_box(); cx, cy = bx['x'] + bx['width'] * 0.5, bx['y'] + bx['height'] * 0.5
             def touch(pts):
@@ -648,6 +649,8 @@ def main():
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); page.wait_for_timeout(250)
             touch([(cx, cy + 10 - i * 12) for i in range(10)])
             check('прокрутка пальцем по графику не выбирает точку', page.locator('#tip').is_hidden())
+            page.evaluate("scrollTo(0,0)"); page.wait_for_timeout(200)   # прокрутка могла сдвинуть страницу
+            bx = page.locator('#chart').bounding_box(); cy = bx['y'] + bx['height'] * 0.5
             # экранные x первой и последней точки графика (в тестовых данных точки могут стоять кучно)
             xa, xb = page.evaluate("(()=>{const r=document.querySelector('#chart').getBoundingClientRect(),n=CH.pts.length;return [r.left+geo.X(CH.pts[0][0])/geo.W*r.width, r.left+geo.X(CH.pts[n-1][0])/geo.W*r.width];})()")
             touch([(xa + 1, cy)])
@@ -655,6 +658,33 @@ def main():
             t1 = page.text_content('#tip')
             touch([(xa + (xb - xa) * i / 12, cy) for i in range(13)])   # ведение от первой точки к последней
             check('ведение пальцем вдоль графика двигает точку', page.locator('#tip').is_visible() and page.text_content('#tip') != t1, (t1, page.text_content('#tip'), page.locator('#tip').is_visible()))
+            check('нет ошибок JS', not errs, errs)
+            ctx.close()
+
+            print('\n— «Оба» (спред), линия НБУ, «С 1 января»')
+            data = Data(files)
+            ctx = new_ctx(b, data, mobile=True); page = ctx.new_page(); errs = errors_of(page)
+            page.add_init_script("if(!localStorage.getItem('kursy-settings'))localStorage.setItem('kursy-settings', JSON.stringify({group:'fx',asset:'usd',src:'cash',side:'sell',per:'30'}))")   # только при первом запуске
+            page.goto(APP); wait_tiles(page); page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(800)
+            check('сторона: Покупка / Продажа / Оба', [x.text_content() for x in page.locator('#segSide button').all()] == ['Покупка', 'Продажа', 'Оба'])
+            check('кнопка «НБУ» у кассы, выключена', page.locator('#nbuBtn').count() == 1 and 'on' not in (page.get_attribute('#nbuBtn', 'class') or ''))
+            stl = lambda: [x.get_attribute('data-stat') for x in page.locator('#stats .stat').all()]
+            check('«С 1 января» в статистике', 'С 1 января' in stl(), stl())
+            page.click('#segSide button[data-v=both]'); page.wait_for_function("document.querySelector('#stats [data-stat=\"Спред\"]')", timeout=5000)
+            check('«Оба»: заголовок, две линии, полоса спреда', page.text_content('#chTitle').endswith('и покупка') and page.locator('#chart path[stroke=\"var(--line-buy)\"]').count() == 1 and page.locator('#chart path[fill=\"var(--line)\"]').count() == 1)
+            spv = page.text_content('#stats [data-stat="Спред"] .v')
+            L = json.loads(files['latest.json']); Lv = {x['id']: x['value'] for x in L['series']}
+            exp = (Lv['usd-cash-sell'] - Lv['usd-cash-buy']) / Lv['usd-cash-buy'] * 100
+            check('спред = (продажа − покупка) / покупка', spv == fmt(exp, 2) + '\u00a0%' or spv.replace('\u202f', ' ').replace('\u00a0', ' ') == fmt(exp, 2).replace('\u202f', ' ').replace('\u00a0', ' ') + ' %', (spv, exp))
+            page.click('#nbuBtn'); page.wait_for_function("document.querySelector('#stats [data-stat=\"К НБУ\"]')", timeout=5000)
+            check('«НБУ»: пунктир и «К НБУ»', page.locator('#chart path[stroke-dasharray]').count() == 1 and 'on' in page.get_attribute('#nbuBtn', 'class'))
+            bx = page.locator('#chart').bounding_box(); page.mouse.move(bx['x'] + bx['width'] * 0.9, bx['y'] + bx['height'] / 2); page.wait_for_timeout(200)
+            check('подсказка: покупка и НБУ', 'покупка' in page.text_content('#tip') and 'НБУ' in page.text_content('#tip'), page.text_content('#tip'))
+            page.reload(); wait_tiles(page); page.click('#tabs button[data-tab=chart]')
+            page.wait_for_function("document.querySelector('#nbuBtn')&&document.querySelector('#segSide .on')", timeout=5000)
+            check('«Оба» и «НБУ» запоминаются', page.locator('#segSide button.on').text_content() == 'Оба' and 'on' in page.get_attribute('#nbuBtn', 'class'))
+            page.click('#segSrc button[data-v=nbu]'); page.wait_for_timeout(500)
+            check('у НБУ нет «Оба» и кнопки «НБУ»', page.locator('#segSide').is_hidden() and page.locator('#nbuBtn').count() == 0)
             check('нет ошибок JS', not errs, errs)
             ctx.close()
 
