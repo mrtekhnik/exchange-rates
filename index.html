@@ -176,6 +176,29 @@
   .nbu-tg[aria-pressed="true"]{background:var(--primary); border:1px solid var(--primary); color:#fff;}
   :root[data-theme="dark"] .nbu-tg[aria-pressed="true"]{background:#4F6794; border-color:#4F6794;}
   .tip .t2{display:block; font-size:calc(12.5px * var(--fs)); opacity:.85; margin-top:1px;}
+  /* «Расчёты»: поля, подписи, результаты */
+  .f-lbl{display:block; margin:10px 0 5px; font-size:calc(13.5px * var(--fs)); color:var(--ink-soft);}
+  .inp{display:block; width:100%; min-height:40px; padding:8px 12px; border-radius:var(--radius-sm); border:1px solid var(--pline); background:var(--bg); color:var(--ink); font:500 calc(16px * var(--fs)) inherit; font-family:inherit; box-sizing:border-box;}
+  .inp:focus{outline:none; border:2px solid var(--primary); padding:7px 11px;}
+  .cc-body .dd{margin:0;}
+  .cc-body .seg.segc{margin:10px 0 0;}
+  .f-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .f-note{margin-top:5px; font-size:calc(12.5px * var(--fs)); color:var(--ink-soft);}
+  .f-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .f-chips button{min-height:28px; padding:3px 10px; border-radius:14px; border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-size:calc(12.5px * var(--fs)); font-weight:500;}
+  .f-chips button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
+  :root[data-theme="dark"] .f-chips button.on{background:#4F6794; border-color:#4F6794;}
+  .ex-sw{text-align:center; color:var(--ink-soft); font-size:calc(18px * var(--fs)); margin:6px 0 -6px;}
+  .res{margin-top:12px; border-top:1px solid var(--border); padding-top:6px; font-size:calc(14px * var(--fs));}
+  .res:empty{display:none;}
+  .res .r{display:flex; justify-content:space-between; gap:10px; padding:5px 0;}
+  .res .r > span:first-child{color:var(--ink-soft);}
+  .res .r.big{font-size:calc(16px * var(--fs)); font-weight:700;}
+  .res .r.big > span:first-child{color:var(--ink);}
+  .res .sub{margin:12px 0 2px; font-size:calc(12.5px * var(--fs)); font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--ink-soft);}
+  .res .note{font-size:calc(12.5px * var(--fs)); color:var(--ink-soft); padding-top:2px;}
+  .card.hcoll:not(.is-open) .cc-body{display:none;}
+  #s-calc .card.hcoll:not(.is-open) .coll-h{margin-bottom:0 !important;}
   .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px;}
   @media (min-width:560px){ .stats{grid-template-columns:repeat(4,1fr);} }
   .stat{background:var(--bg); border:1px solid var(--pline); border-radius:var(--radius-sm); padding:8px 10px;}
@@ -238,6 +261,7 @@
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5"/><path d="M6 9v10h12V9"/><path d="M10 19v-5h4v5"/></svg>Главная</button>
     <button type="button" data-tab="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>График</button>
+    <button type="button" data-tab="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5"/></svg>Расчёты</button>
   </nav>
 </div>
 
@@ -299,6 +323,45 @@
   </section>
 </main>
 
+<main id="s-calc" class="screen" hidden>
+  <section class="card hcoll" id="cc-ex" data-k="ex">
+    <h2 class="coll-h" data-k="ex"><span class="grow">Обмен</span><button type="button" class="info-btn" data-info="info-ex" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <p class="card-info" id="info-ex" hidden>Пересчёт в обе стороны: вводите сумму в валюте или в гривнах — второе поле считается само. «Карта» и «Касса» — курсы ПриватБанка из данных; «Свой» — курс вашего банка вручную, запоминается для каждой валюты. «Продаю» — банк покупает у вас (курс покупки), «Покупаю» — банк продаёт (курс продажи). «Спред» — сколько потеряете, если купить и сразу продать обратно (разница курсов продажи и покупки). Металлы — за грамм, «Слиток» — цены ПриватБанка на слиток 10 г.</p>
+    <div class="cc-body">
+      <label class="f-lbl" for="exCur">Валюта</label><select id="exCur" class="dd"></select>
+      <div class="seg segc" id="exSrc"></div>
+      <div class="f-row" id="exOwn" hidden>
+        <div><label class="f-lbl" for="exOB">Банк покупает</label><input class="inp" id="exOB" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="f-lbl" for="exOS">Банк продаёт</label><input class="inp" id="exOS" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="f-note" id="exOwnNote" hidden></div>
+      <div class="seg segc" id="exDir"></div>
+      <label class="f-lbl" for="exA" id="exALbl">Сумма</label><input class="inp" id="exA" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="ex-sw" aria-hidden="true">⇅</div>
+      <label class="f-lbl" for="exB">Сумма, грн</label><input class="inp" id="exB" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="res" id="exRes"></div>
+    </div>
+  </section>
+  <section class="card hcoll" id="cc-dep" data-k="dep">
+    <h2 class="coll-h" data-k="dep"><span class="grow">Депозит</span><button type="button" class="info-btn" data-info="info-dep" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
+    <p class="card-info" id="info-dep" hidden>Любая сумма в гривнах. Кнопки под ставкой подставляют ставку из данных: средняя по новым депозитам в гривне, доходность ОВДП на год, учётная ставка НБУ. Налог по умолчанию 23 % (18 % НДФЛ + 5 % военный сбор). «С учётом инфляции» — сколько вклад реально прибавит или потеряет при нынешней годовой инфляции. «Если бы положили … назад» — тот же срок по истории: депозит под тогдашнюю среднюю ставку против покупки долларов в кассе тогда и продажи сейчас.</p>
+    <div class="cc-body">
+      <label class="f-lbl" for="dpA">Сумма, грн</label><input class="inp" id="dpA" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="f-row">
+        <div><label class="f-lbl" for="dpR">Ставка, % годовых</label><input class="inp" id="dpR" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div><label class="f-lbl" for="dpT">Срок, мес.</label><input class="inp" id="dpT" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      </div>
+      <div class="f-chips" id="dpChips"></div>
+      <div class="f-row">
+        <div><label class="f-lbl" for="dpCap">Капитализация</label><select id="dpCap" class="dd"><option value="none">Нет</option><option value="month">Ежемес.</option></select></div>
+        <div><label class="f-lbl" for="dpTax">Налог, %</label><input class="inp" id="dpTax" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="res" id="dpRes"></div>
+      <div id="dpHist"></div>
+    </div>
+  </section>
+</main>
+
 <main id="s-svc" class="screen" hidden>
   <section class="card coll" data-k="view">
     <h2 class="coll-h" data-k="view"><span class="grow">Вид</span><button type="button" class="info-btn" data-info="infoView" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
@@ -343,7 +406,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.26', APP_DATE='29.12.2026';
+const APP_VERSION='1.27', APP_DATE='29.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -1133,19 +1196,147 @@ document.addEventListener('click',e=>{const b=e.target.closest('.info-btn');if(!
   const p=document.getElementById(b.dataset.info);p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));});
 
 /* ---------- вкладки ---------- */
-function render(opt){const t=S.tab;if(t==='home')return renderHome(opt);if(t==='chart')return renderChart(opt);renderSvc();}
+function render(opt){const t=S.tab;if(t==='home')return renderHome(opt);if(t==='chart')return renderChart(opt);if(t==='calc')return renderCalc();renderSvc();}
 function showTab(t){
   S.tab=t;saveS();
   if(t!=='svc')S.lastTab=t;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $('#gearBtn').classList.toggle('on',t==='svc');$('#gearBtn').setAttribute('aria-pressed',String(t==='svc'));
-  for(const k of ['home','chart','svc'])$('#s-'+k).hidden=k!==t;
+  for(const k of ['home','chart','calc','svc'])$('#s-'+k).hidden=k!==t;
   renderFold();
   scrollTo(0,0);
   return render();
 }
+/* ---------- «Расчёты»: обмен и депозит ---------- */
+// пары курсов: [банк покупает, банк продаёт]; «Свой» — у каждой валюты свой, запоминается
+const EX_CUR=[['usd','USD'],['eur','EUR'],['pln','PLN'],['gbp','GBP'],['chf','CHF'],['cny','CNY'],['gold','Золото'],['silver','Серебро']];
+const EX_UNIT={gold:'г',silver:'г'};
+const numIn=v=>{const x=parseFloat(String(v||'').replace(/[\s\u202f\u00a0]/g,'').replace(',','.'));return isFinite(x)?x:NaN;};
+const fmtIn=(v,d)=>fmtNum(v,d).replace('−','-');
+function exSrcs(c){
+  const m=c==='gold'||c==='silver';
+  const l=[];
+  if(!m&&latestOf(c+'-card-sell'))l.push(['card','Карта']);
+  if(!m&&latestOf(c+'-cash-sell'))l.push(['cash','Касса']);
+  if(m&&latestOf(c+'-bank-sell'))l.push(['bank','Слиток']);
+  l.push(['own','Свой']);
+  return l;
+}
+function exPair(c,src){
+  if(src==='own'){const o=(S.exOwn||{})[c];if(o&&o[0]>0&&o[1]>0)return o;return exDefault(c);}
+  const id=src==='bank'?`${c}-bank-`:`${c}-${src}-`;
+  const b=latestOf(id+'buy'),sl=latestOf(id+'sell');
+  return b&&sl?[b.value,sl.value]:null;
+}
+// исходный «свой» курс: касса (или слиток), иначе НБУ
+function exDefault(c){
+  for(const src of ['cash','card','bank']){const id=src==='bank'?`${c}-bank-`:`${c}-${src}-`;const b=latestOf(id+'buy'),sl=latestOf(id+'sell');if(b&&sl)return [b.value,sl.value];}
+  const n=latestOf(c+'-nbu');return n?[n.value,n.value]:[0,0];
+}
+function exRefName(c){return c==='gold'||c==='silver'?(latestOf(c+'-bank-sell')?'слиток ПриватБанка':null):(latestOf(c+'-cash-sell')?'касса ПриватБанка':null);}
+function exRefPair(c){const id=c==='gold'||c==='silver'?`${c}-bank-`:`${c}-cash-`;const b=latestOf(id+'buy'),sl=latestOf(id+'sell');return b&&sl?[b.value,sl.value]:null;}
+function renderCalc(){
+  const ex=S.ex=Object.assign({cur:'usd',src:'cash',dir:'sell',a:'',b:'',last:'a'},S.ex||{});
+  const sel=$('#exCur');if(!sel.options.length)sel.innerHTML=EX_CUR.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  sel.value=ex.cur;
+  const srcs=exSrcs(ex.cur);if(!srcs.some(([k])=>k===ex.src))ex.src=srcs[0][0];
+  segHTML($('#exSrc'),srcs,ex.src,'v');
+  segHTML($('#exDir'),[['sell','Продаю'],['buy','Покупаю']],ex.dir,'v');
+  const own=ex.src==='own';$('#exOwn').hidden=!own;
+  if(own){const p=exPair(ex.cur,'own');
+    if(document.activeElement!==$('#exOB'))$('#exOB').value=p[0]?fmtIn(p[0],digitsOf(ex.cur+'-nbu')):'';
+    if(document.activeElement!==$('#exOS'))$('#exOS').value=p[1]?fmtIn(p[1],digitsOf(ex.cur+'-nbu')):'';
+    const rn=exRefName(ex.cur),rp=exRefPair(ex.cur);
+    $('#exOwnNote').hidden=!(rn&&rp);if(rn&&rp)$('#exOwnNote').textContent=`${rn[0].toUpperCase()+rn.slice(1)}: ${fmtNum(rp[0],2)} / ${fmtNum(rp[1],2)}`;
+  }else $('#exOwnNote').hidden=true;
+  const unit=EX_UNIT[ex.cur]||(EX_CUR.find(x=>x[0]===ex.cur)||[0,''])[1];
+  $('#exALbl').textContent=`Сумма, ${unit}`;
+  exCalc();
+  // депозит
+  const dp=S.dep=Object.assign({a:'',r:'',t:'12',cap:'none',tax:'23'},S.dep||{});
+  for(const [id,k] of [['dpA','a'],['dpR','r'],['dpT','t'],['dpTax','tax']])if(document.activeElement!==$('#'+id))$('#'+id).value=dp[k];
+  $('#dpCap').value=dp.cap;
+  const ch=[['dep-uah','Депозит'],['ovdp-1y','ОВДП'],['key-rate','Учётная']].map(([id,l])=>{const x=latestOf(id);return x?[id,l,x.value]:null;}).filter(Boolean);
+  $('#dpChips').innerHTML=ch.map(([id,l,v])=>`<button type="button" data-r="${fmtIn(v,2).replace(/,00$/,'')}" class="${numIn(dp.r)===v?'on':''}">${l} ${fmtNum(v,2).replace(/,00$/,'').replace(/(,\d)0$/,'$1')}</button>`).join('');
+  dpCalc();
+  // свёрнутые блоки: по умолчанию «Обмен» раскрыт
+  const op=S.calcOpen||{ex:true};
+  for(const k of ['ex','dep']){const c=$('#cc-'+k);c.classList.toggle('is-open',!!op[k]);c.querySelector('.chev').textContent=op[k]?'▴':'▾';}
+  renderFold();
+}
+function exCalc(){
+  const ex=S.ex,p=exPair(ex.cur,ex.src),res=$('#exRes');
+  if(!p||!(p[0]>0)){res.innerHTML='';return;}
+  const rate=ex.dir==='sell'?p[0]:p[1];
+  const A=$('#exA'),B=$('#exB');
+  let a=numIn(ex.a),b=numIn(ex.b);
+  if(ex.last==='a'){b=isFinite(a)?a*rate:NaN;if(document.activeElement!==B)B.value=isFinite(b)?fmtIn(b,2):'';if(document.activeElement!==A)A.value=ex.a;}
+  else{a=isFinite(b)?b/rate:NaN;if(document.activeElement!==A)A.value=isFinite(a)?fmtIn(a,2):'';if(document.activeElement!==B)B.value=ex.b;}
+  const d=digitsOf(ex.cur+'-nbu')>2?4:2;
+  const rows=[[ex.dir==='sell'?'Курс покупки банком':'Курс продажи банком',fmtNum(rate,d)]];
+  const sp=p[1]-p[0];
+  if(sp>0)rows.push(['Спред',`<span class="down">${isFinite(a)&&a>0?'−'+fmtNum(sp*a,2)+' · ':''}${fmtNum(sp/p[0]*100,2)} %</span>`]);
+  if(ex.src==='own'&&isFinite(a)&&a>0){const rp=exRefPair(ex.cur),rn=exRefName(ex.cur);
+    if(rp){const df=ex.dir==='sell'?(rate-rp[0])*a:(rp[1]-rate)*a;   // в вашу пользу — плюс
+      if(Math.abs(df)>=0.005)rows.push([`Против: ${rn}`,`<span class="${df>0?'up':'down'}">${df>0?'+':'−'}${fmtNum(Math.abs(df),2)}</span>`]);}}
+  res.innerHTML=rows.map(([l,v])=>`<div class="r"><span>${l}</span><span>${v}</span></div>`).join('');
+}
+function dpCalc(){
+  const dp=S.dep,A=numIn(dp.a),r=numIn(dp.r),T=Math.round(numIn(dp.t)),tx=numIn(dp.tax)||0,res=$('#dpRes');
+  if(!(A>0&&r>0&&T>0)){res.innerHTML='';$('#dpHist').innerHTML='';return;}
+  const calc=(rate)=>{const gross=dp.cap==='month'?A*(Math.pow(1+rate/1200,T)-1):A*rate/100*T/12;const tax=gross*tx/100;return {gross,tax,net:gross-tax,total:A+gross-tax};};
+  const c=calc(r);
+  const rows=[['Начислено',fmtNum(c.gross,2)],[`Налог ${fmtNum(tx,tx%1?1:0)} %`,'−'+fmtNum(c.tax,2)],['Доход чистыми',fmtNum(c.net,2),'big'],['Итого в конце срока',fmtNum(c.total,2)]];
+  const cpi=latestOf('cpi-yoy');
+  if(cpi){const real=(c.total/Math.pow(1+cpi.value/100,T/12)/A-1)*100;
+    rows.push([`С учётом инфляции (${fmtNum(cpi.value,1)} %)`,`<span class="${real>=0?'up':'down'}">${real>=0?'+':'−'}${fmtNum(Math.abs(real),1)} %</span>`]);}
+  res.innerHTML=rows.map(([l,v,k])=>`<div class="r${k?' '+k:''}"><span>${l}</span><span>${v}</span></div>`).join('');
+  dpHist(calc,A,T);
+}
+// «Если бы положили T мес. назад»: депозит под тогдашнюю среднюю ставку против покупки USD в кассе тогда и продажи сейчас
+let dpGen=0;
+async function dpHist(calc,A,T){
+  const g=++dpGen,box=$('#dpHist');
+  try{
+    const now=updatedMs(),start=new Date(now);start.setMonth(start.getMonth()-T);
+    const day=kyivDate(start.getTime()),y=day.slice(0,4),y0=String(+y);
+    const at=async(id,yy)=>{const f=await getFile(`daily/${yy}.json`);const ser=f&&serOf(f,id);if(!ser)return null;const pts=ser.points.filter(p=>p[0]<=day);return pts.length?pts[pts.length-1]:null;};
+    let rp=await at('dep-uah',y0);if(!rp)rp=await at('dep-uah',String(+y0-1));
+    let sp=await at('usd-cash-sell',y0);if(!sp)sp=await at('usd-cash-sell',String(+y0-1));
+    const buyNow=latestOf('usd-cash-buy');
+    if(g!==dpGen)return;
+    if(!rp||!sp||!buyNow){box.innerHTML='';return;}
+    const rThen=rp[rp.length-1],sThen=sp[sp.length-1];
+    const dep=calc(rThen).total,usd=A/sThen*buyNow.value,diff=dep-usd;
+    const when=T%12===0?`${T/12} ${plural(T/12,'год','года','лет')}`:`${T} мес.`;
+    box.innerHTML=`<div class="res"><div class="sub">Если бы положили ${when} назад</div>
+      <div class="r"><span>Депозит под ${fmtNum(rThen,2)} % (тогда)</span><span${diff>=0?' style="font-weight:700"':''}>${fmtNum(dep,0)}</span></div>
+      <div class="r"><span>USD: купить по ${fmtNum(sThen,2)}, продать по ${fmtNum(buyNow.value,2)}</span><span${diff<0?' style="font-weight:700"':''}>${fmtNum(usd,0)}</span></div>
+      <div class="note">${Math.abs(diff)<1?'Одинаково':`${diff>0?'Депозит':'Доллар'} выгоднее на ${fmtNum(Math.abs(diff),0)} грн`}</div></div>`;
+  }catch(e){if(g===dpGen)box.innerHTML='';}
+}
+$('#s-calc').addEventListener('click',e=>{
+  const h=e.target.closest('.coll-h');
+  if(h){const c=h.closest('.card'),open=c.classList.contains('is-open');
+    if(e.target.closest('.info-btn')&&open)return;
+    S.calcOpen=Object.assign({ex:true},S.calcOpen,{[h.dataset.k]:!open});saveS();renderCalc();return;}
+  const b=e.target.closest('button[data-v]');
+  if(b&&b.closest('#exSrc')){S.ex.src=b.dataset.v;saveS();renderCalc();return;}
+  if(b&&b.closest('#exDir')){S.ex.dir=b.dataset.v;saveS();renderCalc();return;}
+  const r=e.target.closest('#dpChips button');
+  if(r){S.dep.r=r.dataset.r;saveS();renderCalc();}
+});
+$('#exCur').addEventListener('change',e=>{S.ex.cur=e.target.value;saveS();renderCalc();});
+$('#dpCap').addEventListener('change',e=>{S.dep.cap=e.target.value;saveS();dpCalc();});
+$('#exA').addEventListener('input',e=>{S.ex.a=e.target.value;S.ex.last='a';saveS();exCalc();});
+$('#exB').addEventListener('input',e=>{S.ex.b=e.target.value;S.ex.last='b';saveS();exCalc();});
+for(const [id,i] of [['exOB',0],['exOS',1]])$('#'+id).addEventListener('input',e=>{
+  const c=S.ex.cur,o=S.exOwn=Object.assign({},S.exOwn);const p=(o[c]||exDefault(c)).slice();p[i]=numIn(e.target.value);o[c]=p;saveS();exCalc();});
+for(const [id,k] of [['dpA','a'],['dpR','r'],['dpT','t'],['dpTax','tax']])$('#'+id).addEventListener('input',e=>{S.dep[k]=e.target.value;saveS();
+  if(k==='r')$('#dpChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',numIn(b.dataset.r)===numIn(e.target.value)));dpCalc();});
+// на «Расчётах» кнопка «Свернуть/раскрыть все» тоже есть
 /* ---------- «Назад» и Esc ----------
-   «Главная» — нижняя запись истории (d:0); «График» — запись поверх (d:1); «Настройки» — поверх текущей вкладки (d+1).
+   «Главная» — нижняя запись истории (d:0); «График» и «Расчёты» — запись поверх (d:1, между ними — замена записи); «Настройки» — поверх текущей вкладки (d+1).
    Экран меняется по popstate из history.state; в ответ на popstate pushState не вызывается никогда
    (Chrome на Android считает это ловушкой и следующей «Назад» закрывает приложение). */
 const navD=()=>(history.state&&history.state.kv&&history.state.d)||0;
@@ -1156,15 +1347,18 @@ function go(t){
   if(cur==='svc'){                                   // из настроек нажатием на вкладку
     if(t===S.lastTab){history.back();return;}          // туда, откуда открыли, — снять запись настроек
     if(t==='home'){history.go(-d);return;}             // на «Главную» — снять всё
-    history.replaceState({kv:'chart',d},'');return showTab('chart');   // настройки поверх «Главной» → «График» на их месте
+    history.replaceState({kv:t,d},'');return showTab(t);   // настройки → другая вкладка на месте записи настроек
   }
-  if(t==='chart'){history.pushState({kv:'chart',d:d+1},'');return showTab('chart');}
+  if(t==='chart'||t==='calc'){
+    if(cur==='chart'||cur==='calc'){history.replaceState({kv:t,d},'');return showTab(t);}   // между «Графиком» и «Расчётами» — без новой записи
+    history.pushState({kv:t,d:d+1},'');return showTab(t);
+  }
   if(d>0){history.go(-d);return;}                    // «График» → «Главная» — назад, записи не копятся
   history.replaceState({kv:'home',d:0},'');return showTab('home');
 }
 addEventListener('popstate',e=>{
   const st=e.state&&e.state.kv?e.state:{kv:'home',d:0};
-  showTab(['home','chart','svc'].includes(st.kv)?st.kv:'home');
+  showTab(['home','chart','calc','svc'].includes(st.kv)?st.kv:'home');
 });
 // Esc на ПК — как «Назад»; на «Главной» не перехватывается (выход — лаунчер или система)
 addEventListener('keydown',e=>{
@@ -1175,7 +1369,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 // кнопка в шапке: раскрыть все блоки экрана (если хоть один свёрнут) или свернуть все; на графике её нет
 const FOLD_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>';
 const FOLD_CLOSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5"/><path d="M7 18l5-5 5 5"/></svg>';
-const foldCards=()=>S.tab==='svc'?[...document.querySelectorAll('#s-svc .card.coll')]:[...document.querySelectorAll('#s-home .card.hcoll')].filter(c=>!c.hidden);
+const foldCards=()=>S.tab==='svc'?[...document.querySelectorAll('#s-svc .card.coll')]:[...document.querySelectorAll('#s-'+S.tab+' .card.hcoll')].filter(c=>!c.hidden);
 function renderFold(){
   const b=$('#foldBtn');b.hidden=S.tab==='chart';if(b.hidden)return;
   const anyClosed=foldCards().some(c=>!c.classList.contains('is-open'));
@@ -1183,10 +1377,10 @@ function renderFold(){
   const t=anyClosed?'Раскрыть все':'Свернуть все';b.title=t;b.setAttribute('aria-label',t);
 }
 $('#foldBtn').addEventListener('click',()=>{
-  const open=foldCards().some(c=>!c.classList.contains('is-open')),key=S.tab==='svc'?'open':'homeOpen',st={};
+  const open=foldCards().some(c=>!c.classList.contains('is-open')),key=S.tab==='svc'?'open':S.tab==='calc'?'calcOpen':'homeOpen',st={};
   foldCards().forEach(c=>st[c.dataset.k]=open);
   S[key]=Object.assign({},S[key],st);saveS();
-  if(S.tab==='svc')renderSvc();else{HOME_BLOCKS.forEach(b=>{const c=$('#card-'+b.k);if(!c.hidden)setBlock(b,c.querySelectorAll('[data-asset]').length);});fitTiles();}
+  if(S.tab==='svc')renderSvc();else if(S.tab==='calc')renderCalc();else{HOME_BLOCKS.forEach(b=>{const c=$('#card-'+b.k);if(!c.hidden)setBlock(b,c.querySelectorAll('[data-asset]').length);});fitTiles();}
   renderFold();
 });
 // шестерня: открыть настройки; повторное нажатие — вернуться, где был
