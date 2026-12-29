@@ -676,7 +676,10 @@ def main():
             L = json.loads(files['latest.json']); Lv = {x['id']: x['value'] for x in L['series']}
             exp = (Lv['usd-cash-sell'] - Lv['usd-cash-buy']) / Lv['usd-cash-buy'] * 100
             check('спред = (продажа − покупка) / покупка', spv == fmt(exp, 2) + '\u00a0%' or spv.replace('\u202f', ' ').replace('\u00a0', ' ') == fmt(exp, 2).replace('\u202f', ' ').replace('\u00a0', ' ') + ' %', (spv, exp))
+            pos0 = page.evaluate("[document.querySelector('#nbuBtn').getBoundingClientRect().top, document.querySelector('#chVal').getBoundingClientRect().right]")
             page.click('#nbuBtn'); page.wait_for_function("document.querySelector('#stats [data-stat=\"К НБУ\"]')", timeout=5000)
+            pos1 = page.evaluate("[document.querySelector('#nbuBtn').getBoundingClientRect().top, document.querySelector('#chVal').getBoundingClientRect().right]")
+            check('при включении «НБУ» плашка и курс не сдвигаются', pos0 == pos1, (pos0, pos1))
             check('«НБУ»: пунктир, строка НБУ и «К НБУ»', page.locator('#chart path[stroke-dasharray]').count() == 1 and page.get_attribute('#nbuBtn', 'aria-pressed') == 'true' and page.locator('#chNbuLine').is_visible() and 'НБУ' in page.text_content('#chNbuLine'))
             check('«Оба»: строки «Прод.», «Пок.», «НБУ»', page.locator('#chBuyLine').is_visible() and page.text_content('#chLbl').strip() == 'Прод.' and page.text_content('#chBuyLine .lbl').strip() == 'Пок.' and page.text_content('#chNbuLine .lbl').strip() == 'НБУ')
             rr = page.evaluate("[...document.querySelectorAll('#curBox .cur-line:not([hidden]) .v')].map(e=>Math.round(e.getBoundingClientRect().right))")

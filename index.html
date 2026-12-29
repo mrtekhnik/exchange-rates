@@ -171,7 +171,7 @@
   /* «НБУ» — маленькая плашка справа напротив курсов (переключатель линии НБУ для сравнения); строки курса её не заходят */
   .cur-box{position:relative;}
   .cur-box.has-tg{padding-right:58px;}
-  .nbu-tg{position:absolute; right:0; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; gap:4px; min-height:26px; padding:2px 8px; border-radius:13px; border:1px dashed var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-size:calc(12.5px * var(--fs)); font-weight:600;}
+  .nbu-tg{position:absolute; right:0; top:4px; display:inline-flex; align-items:center; gap:4px; min-height:26px; padding:2px 8px; border-radius:13px; border:1px dashed var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-size:calc(12.5px * var(--fs)); font-weight:600;}
   .nbu-tg i{display:inline-block; width:10px; border-top:2px dashed currentColor;}
   .nbu-tg[aria-pressed="true"]{background:var(--primary); border:1px solid var(--primary); color:#fff;}
   :root[data-theme="dark"] .nbu-tg[aria-pressed="true"]{background:#4F6794; border-color:#4F6794;}
@@ -343,7 +343,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.25', APP_DATE='29.12.2026';
+const APP_VERSION='1.26', APP_DATE='29.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -888,9 +888,9 @@ async function renderChart(opt){
   $('#chChg').innerHTML='';
   // «Оба»: строка продажи с подписью и строка покупки
   const nbuShow=c.nbuOn&&S.chNbu;
-  $('#chLbl').hidden=!(c.both||nbuShow);$('#chLbl').lastChild.textContent=c.both||S.side!=='buy'?'Прод.':'Пок.';
-  $('#curBox').classList.toggle('lab',!!(c.both||nbuShow));
-  $('.cur-line').classList.toggle('two',c.both||nbuShow);$('#chBuyLine').hidden=!c.both;
+  $('#chLbl').hidden=!(c.both||c.nbuOn);$('#chLbl').lastChild.textContent=c.both||S.side!=='buy'?'Прод.':'Пок.';
+  $('#curBox').classList.toggle('lab',!!(c.both||c.nbuOn));
+  $('.cur-line').classList.toggle('two',c.both||c.nbuOn);$('#chBuyLine').hidden=!c.both;
   // «НБУ» — плашка справа напротив курсов; включена — строка «НБУ» с курсом и пунктир на графике
   const nb=$('#nbuBtn');nb.hidden=!c.nbuOn;nb.setAttribute('aria-pressed',String(!!nbuShow));$('#curBox').classList.toggle('has-tg',!!c.nbuOn);
   const nl=$('#chNbuLine');nl.hidden=!nbuShow;
