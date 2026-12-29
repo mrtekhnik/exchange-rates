@@ -159,6 +159,12 @@
   .cur-line .lbl i{display:inline-block; width:16px; border-top:2.5px solid var(--line);}
   .cur-line.buy .lbl i{border-top-color:var(--line-buy);}
   .cur-line.two{margin-bottom:2px;}
+  /* «Оба» или НБУ: строки с подписью — общей сеткой, числа в один уровень (подпись | курс справа | ед. | изменение) */
+  #curBox.lab{display:grid; grid-template-columns:auto auto auto 1fr; column-gap:8px; row-gap:2px; align-items:baseline; margin-bottom:8px;}
+  #curBox.lab .cur-line{display:contents;}
+  #curBox.lab .cur-line[hidden]{display:none;}
+  #curBox.lab .cur-line .lbl{min-width:0;}
+  #curBox.lab .cur-line .v{justify-self:end;}
   /* линия НБУ для сравнения — строкой у курсов: пунктир, курс, «скрыть»; выключена — кнопка «+ НБУ для сравнения» */
   .cur-line.nbu .lbl i{border-top:2px dashed var(--ink-soft);}
   .cur-line.nbu .v{font-size:calc(18px * (1 + (var(--fs) - 1) * .5)); font-weight:500; color:var(--ink-soft);}
@@ -280,8 +286,8 @@
     <div class="seg segc" id="segSrc"></div>
     <div class="seg segc" id="segSide"></div>
     <div class="cur-box" id="curBox"><button type="button" class="nbu-tg" id="nbuBtn" aria-pressed="false" aria-label="Курс НБУ для сравнения" hidden><i></i>НБУ</button>
-    <div class="cur-line"><span class="lbl" id="chLbl" hidden><i></i>Продажа</span><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
-    <div class="cur-line buy" id="chBuyLine" hidden><span class="lbl"><i></i>Покупка</span><span class="v" id="chValB">—</span><span class="u" id="chUnitB"></span><span id="chChgB"></span></div>
+    <div class="cur-line"><span class="lbl" id="chLbl" hidden><i></i>Прод.</span><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
+    <div class="cur-line buy" id="chBuyLine" hidden><span class="lbl"><i></i>Пок.</span><span class="v" id="chValB">—</span><span class="u" id="chUnitB"></span><span id="chChgB"></span></div>
     <div class="cur-line nbu" id="chNbuLine" hidden></div>
     </div>
     <div class="chart-wrap" id="chartWrap">
@@ -337,7 +343,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.24', APP_DATE='29.12.2026';
+const APP_VERSION='1.25', APP_DATE='29.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -882,7 +888,8 @@ async function renderChart(opt){
   $('#chChg').innerHTML='';
   // «Оба»: строка продажи с подписью и строка покупки
   const nbuShow=c.nbuOn&&S.chNbu;
-  $('#chLbl').hidden=!(c.both||nbuShow);$('#chLbl').lastChild.textContent=c.both||S.side!=='buy'?'Продажа':'Покупка';
+  $('#chLbl').hidden=!(c.both||nbuShow);$('#chLbl').lastChild.textContent=c.both||S.side!=='buy'?'Прод.':'Пок.';
+  $('#curBox').classList.toggle('lab',!!(c.both||nbuShow));
   $('.cur-line').classList.toggle('two',c.both||nbuShow);$('#chBuyLine').hidden=!c.both;
   // «НБУ» — плашка справа напротив курсов; включена — строка «НБУ» с курсом и пунктир на графике
   const nb=$('#nbuBtn');nb.hidden=!c.nbuOn;nb.setAttribute('aria-pressed',String(!!nbuShow));$('#curBox').classList.toggle('has-tg',!!c.nbuOn);
@@ -904,7 +911,7 @@ async function renderChart(opt){
   const ytd=await ytdBase(id,opt);
   if(g!==chartGen)return;
   CH={id,pts,d,unit:s?unitLabel(s.unit):'',range:pts.range||null,buy:buy&&buy.length?buy:null,nbu:nbu&&nbu.length?nbu:null};
-  const sh=!!CH.buy;   // «Оба»: изменение только в процентах — две строки и плашка «НБУ» должны помещаться
+  const sh=false;   // изменение — в грн и % (при «Оба» на узком экране переносится под курс)
   if(pts.length>1)$('#chChg').innerHTML=chgHTML(pts[pts.length-1][1],pts[0][1],d,sh,pp,true);
   if(CH.buy&&CH.buy.length>1)$('#chChgB').innerHTML=chgHTML(CH.buy[CH.buy.length-1][1],CH.buy[0][1],d,sh,pp,true);
   drawChart();
