@@ -130,12 +130,13 @@
   .dd{display:block; width:100%; min-height:40px; margin:0 0 12px; padding:8px 36px 8px 12px; border-radius:var(--radius-sm); border:1px solid var(--pline); color:var(--ink); font:500 calc(15px * var(--fs)) inherit; font-family:inherit;
     -webkit-appearance:none; appearance:none; background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23566378' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;}
   /* все неактивные кнопки графика — в одном тоне: фон --btn-bg, рамка --pline, текст --ink; выбранная — заливка цветом шапки */
+  .seg.chips{margin-bottom:18px;}   /* отступ: пункты раздела отдельно от источника и стороны */
   .seg.chips button{flex:0 0 auto; min-height:34px; padding:5px 13px; border-radius:17px;}
   .seg.chips button.on{font-weight:700;}
   .seg.chips button.more{color:var(--ink-soft); border-style:dashed;}
   :root[data-theme="dark"] .seg.chips button.on,:root[data-theme="dark"] .seg.per button.on{background:#4F6794; border-color:#4F6794;}
-.seg.segc{gap:0; padding:3px; border-radius:22px; background:var(--btn-bg); border:1px solid var(--pline);}
-  .seg.segc button{min-height:32px; border:none; background:none; border-radius:18px; color:var(--ink); font-weight:600;}
+.seg.segc{gap:0; padding:2px; border-radius:18px; background:var(--btn-bg); border:1px solid var(--pline);}
+  .seg.segc button{min-height:28px; padding:3px 4px; border:none; background:none; border-radius:15px; color:var(--ink); font-weight:600;}
   .seg.segc button.on{background:var(--primary); color:#fff; font-weight:700;}
   :root[data-theme="dark"] .seg.segc button.on{background:#4F6794; color:#fff;}
   .seg.per{gap:4px; margin:10px 0 0;}
@@ -145,24 +146,29 @@
   #chart{display:block; width:100%; height:240px;}
   @media (min-width:700px){ #chart{height:300px;} }
   #chart text{font-size:11px; fill:var(--ink-soft);}
-  .tip{position:absolute; top:0; transform:translateX(-50%); background:var(--toast-bg); color:#fff; border-radius:8px; padding:5px 10px; font-size:calc(14.5px * var(--fs)); white-space:nowrap; pointer-events:none; box-shadow:0 2px 6px rgba(0,0,0,.25);}
+  .tip{position:absolute; top:0; z-index:2; transform:translateX(-50%); background:var(--toast-bg); color:#fff; border-radius:8px; padding:5px 10px; font-size:calc(14.5px * var(--fs)); white-space:nowrap; pointer-events:none; box-shadow:0 2px 6px rgba(0,0,0,.25);}
   .tip b{font-size:calc(16px * var(--fs));}
   .tip b{font-weight:600;}
   .empty{padding:60px 0; text-align:center; color:var(--ink-soft); font-size:calc(14px * var(--fs));}
   .cur-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0 0 8px;}
   .cur-line .v{font-size:calc(22px * (1 + (var(--fs) - 1) * .5)); font-weight:600;}
   .cur-line .u{color:var(--ink-soft); font-size:calc(13px * var(--fs));}
-  .cur-line #chChg{font-size:calc(13px * var(--fs));}
-  /* легенда графика: линии и кнопка «НБУ» (линия для сравнения) */
-  .legend{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:8px; font-size:calc(13px * var(--fs)); color:var(--ink-soft);}
-  .legend .lg{display:inline-flex; align-items:center; gap:6px;}
-  .legend .lg i{display:inline-block; width:18px; height:0; border-top:2.5px solid var(--line);}
-  .legend .lg.buy i{border-top-color:var(--line-buy);}
-  .legend .lg.nbu i{border-top:2px dashed var(--ink-soft);}
-  .legend button{margin-left:auto; min-height:28px; padding:3px 12px; border-radius:14px; border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-weight:500; display:inline-flex; align-items:center; gap:6px;}
-  .legend button i{display:inline-block; width:16px; border-top:2px dashed currentColor;}
-  .legend button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
-  :root[data-theme="dark"] .legend button.on{background:#4F6794; border-color:#4F6794;}
+  .cur-line #chChg,.cur-line #chChgB{font-size:calc(13px * var(--fs));}
+  /* «Оба»: две строки — продажа и покупка; подпись с отрезком цвета линии (вместо легенды) */
+  .cur-line .lbl{display:inline-flex; align-items:center; gap:6px; min-width:6.2em; color:var(--ink-soft); font-size:calc(13.5px * var(--fs));}
+  .cur-line .lbl i{display:inline-block; width:16px; border-top:2.5px solid var(--line);}
+  .cur-line.buy .lbl i{border-top-color:var(--line-buy);}
+  .cur-line.two{margin-bottom:2px;}
+  /* линия НБУ для сравнения — строкой у курсов: пунктир, курс, «скрыть»; выключена — кнопка «+ НБУ для сравнения» */
+  .cur-line.nbu .lbl i{border-top:2px dashed var(--ink-soft);}
+  .cur-line.nbu .v{font-size:calc(18px * (1 + (var(--fs) - 1) * .5)); font-weight:500; color:var(--ink-soft);}
+  /* «НБУ» — маленькая плашка справа напротив курсов (переключатель линии НБУ для сравнения); строки курса её не заходят */
+  .cur-box{position:relative;}
+  .cur-box.has-tg{padding-right:58px;}
+  .nbu-tg{position:absolute; right:0; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; gap:4px; min-height:26px; padding:2px 8px; border-radius:13px; border:1px dashed var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-size:calc(12.5px * var(--fs)); font-weight:600;}
+  .nbu-tg i{display:inline-block; width:10px; border-top:2px dashed currentColor;}
+  .nbu-tg[aria-pressed="true"]{background:var(--primary); border:1px solid var(--primary); color:#fff;}
+  :root[data-theme="dark"] .nbu-tg[aria-pressed="true"]{background:#4F6794; border-color:#4F6794;}
   .tip .t2{display:block; font-size:calc(12.5px * var(--fs)); opacity:.85; margin-top:1px;}
   .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px;}
   @media (min-width:560px){ .stats{grid-template-columns:repeat(4,1fr);} }
@@ -273,12 +279,15 @@
     <div class="seg chips" id="segAsset"></div>
     <div class="seg segc" id="segSrc"></div>
     <div class="seg segc" id="segSide"></div>
-    <div class="cur-line"><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
+    <div class="cur-box" id="curBox"><button type="button" class="nbu-tg" id="nbuBtn" aria-pressed="false" aria-label="Курс НБУ для сравнения" hidden><i></i>НБУ</button>
+    <div class="cur-line"><span class="lbl" id="chLbl" hidden><i></i>Продажа</span><span class="v" id="chVal">—</span><span class="u" id="chUnit"></span><span id="chChg"></span></div>
+    <div class="cur-line buy" id="chBuyLine" hidden><span class="lbl"><i></i>Покупка</span><span class="v" id="chValB">—</span><span class="u" id="chUnitB"></span><span id="chChgB"></span></div>
+    <div class="cur-line nbu" id="chNbuLine" hidden></div>
+    </div>
     <div class="chart-wrap" id="chartWrap">
       <svg id="chart" role="img" aria-label="График курса"></svg>
       <div class="tip" id="tip" hidden></div>
     </div>
-    <div class="legend" id="chLegend" hidden></div>
     <div class="seg per" id="segPer"></div>
     <div class="stats" id="stats"></div>
   </section>
@@ -328,7 +337,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.23', APP_DATE='29.12.2026';
+const APP_VERSION='1.24', APP_DATE='29.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -597,7 +606,7 @@ async function prevDayValue(id,opt){
   }
   return null;
 }
-// home — на главной: без изменения ничего не пишем («= 0 %» лишнее), на графике — пишем
+// home — на главной и в строке курса графика: без изменения ничего не пишем («= 0 %» лишнее); в статистике — «нет»
 function chgHTML(v,prev,d,short,pp,home){
   const Z=home?'<span class="zero">&nbsp;</span>':null;
   if(prev==null||!isFinite(prev)||(prev===0&&!pp))return '<span>—</span>';
@@ -871,6 +880,17 @@ async function renderChart(opt){
   $('#chVal').textContent=s?fmtNum(s.value,d):'—';
   $('#chUnit').textContent=s?unitLabel(s.unit)+(!isK(c.gk)?' · '+fmtPt(id,s.time.slice(0,10)):''):'';
   $('#chChg').innerHTML='';
+  // «Оба»: строка продажи с подписью и строка покупки
+  const nbuShow=c.nbuOn&&S.chNbu;
+  $('#chLbl').hidden=!(c.both||nbuShow);$('#chLbl').lastChild.textContent=c.both||S.side!=='buy'?'Продажа':'Покупка';
+  $('.cur-line').classList.toggle('two',c.both||nbuShow);$('#chBuyLine').hidden=!c.both;
+  // «НБУ» — плашка справа напротив курсов; включена — строка «НБУ» с курсом и пунктир на графике
+  const nb=$('#nbuBtn');nb.hidden=!c.nbuOn;nb.setAttribute('aria-pressed',String(!!nbuShow));$('#curBox').classList.toggle('has-tg',!!c.nbuOn);
+  const nl=$('#chNbuLine');nl.hidden=!nbuShow;
+  if(nbuShow){const sn=latestOf(c.a.k+'-nbu');
+    nl.innerHTML=`<span class="lbl"><i></i>НБУ</span><span class="v">${sn?fmtNum(sn.value,d):'—'}</span><span class="u">${sn?unitLabel(sn.unit):''}</span>`;}
+  const sb=c.both?latestOf(c.buyId):null;
+  $('#chValB').textContent=sb?fmtNum(sb.value,d):'—';$('#chUnitB').textContent=sb?unitLabel(sb.unit):'';$('#chChgB').innerHTML='';
   const P=PERIODS.find(p=>p.k===c.per);
   const useDaily=isDailyOnly(id)||P.k==='all'||P.days>HOURLY_MAX_DAYS;
   const how=MONTHLY.has(id)?'По месяцам: точка на 1-е число месяца, к которому относятся данные; без промежуточных значений.'
@@ -884,7 +904,9 @@ async function renderChart(opt){
   const ytd=await ytdBase(id,opt);
   if(g!==chartGen)return;
   CH={id,pts,d,unit:s?unitLabel(s.unit):'',range:pts.range||null,buy:buy&&buy.length?buy:null,nbu:nbu&&nbu.length?nbu:null};
-  renderLegend(c);
+  const sh=!!CH.buy;   // «Оба»: изменение только в процентах — две строки и плашка «НБУ» должны помещаться
+  if(pts.length>1)$('#chChg').innerHTML=chgHTML(pts[pts.length-1][1],pts[0][1],d,sh,pp,true);
+  if(CH.buy&&CH.buy.length>1)$('#chChgB').innerHTML=chgHTML(CH.buy[CH.buy.length-1][1],CH.buy[0][1],d,sh,pp,true);
   drawChart();
   // изменение за период и статистика
   const st=$('#stats');
@@ -893,23 +915,14 @@ async function renderChart(opt){
   let mi=0,ma=0;vals.forEach((v,i)=>{if(v<vals[mi])mi=i;if(v>vals[ma])ma=i;});
   const avg=vals.reduce((x,y)=>x+y,0)/vals.length;
   const first=vals[0],lastV=vals[vals.length-1];
-  $('#chChg').innerHTML=pts.length>1?chgHTML(lastV,first,d,false,pp):'';
   st.innerHTML=[
     ['Мин',fmtNum(vals[mi],d),pts[mi][2]],['Макс',fmtNum(vals[ma],d),pts[ma][2]],
     ['Среднее',fmtNum(avg,d),`${pts.length} ${plural(pts.length,'точка','точки','точек')}`],
-    ['Изменение',pts.length>1?chgHTML(lastV,first,d,false,pp):'—',pts.length>1?sinceLabel(pts[0]):''],
+    ['Изменение',pts.length>1?chgHTML(lastV,first,d,false,pp).replace(/<span>= 0[^<]*<\/span>/,'<span>нет</span>'):'—',pts.length>1?sinceLabel(pts[0]):''],
     ...extraStats(c,pts,s,ytd,d,pp),
   ].map(([l,v,dd])=>`<div class="stat" data-stat="${l}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${dd}</div></div>`).join('');
 }
-// легенда: какие линии на графике; кнопка «НБУ» — линия для сравнения (у карты и кассы)
-function renderLegend(c){
-  const el=$('#chLegend');
-  const items=[];
-  if(c.both)items.push(`<span class="lg"><i></i>Продажа</span>`,`<span class="lg buy"><i></i>Покупка</span>`);
-  if(c.nbuOn)items.push(`<button type="button" id="nbuBtn" class="${S.chNbu?'on':''}" aria-pressed="${!!S.chNbu}"><i></i>НБУ</button>`);
-  el.innerHTML=items.join('');el.hidden=!items.length;
-}
-$('#chLegend').addEventListener('click',e=>{if(e.target.closest('#nbuBtn')){S.chNbu=!S.chNbu;saveS();renderChart();}});
+$('#nbuBtn').addEventListener('click',()=>{S.chNbu=!S.chNbu;saveS();renderChart();});
 // значение ряда на начало года: первая точка текущего года по дням (закрытие первого дня с данными)
 async function ytdBase(id,opt){
   if(MONTHLY.has(id)||!latest)return null;
@@ -938,7 +951,7 @@ function extraStats(c,pts,s,ytd,d,pp){
     const pr=pts.map(p=>{const n=valAt(CH.nbu,p[0]);return n?(p[1]-n)/n*100:null;}).filter(v=>v!==null);
     if(pr.length)out.push(['К НБУ',fp(pr[pr.length-1]),`в среднем ${fp(pr.reduce((x,y)=>x+y,0)/pr.length)}`]);
   }
-  if(ytd&&s&&!pp)out.push(['С 1 января',chgHTML(s.value,ytd.v,d,false,false),`с ${fmtD(ytd.day)}`]);
+  if(ytd&&s&&!pp)out.push(['С 1 января',chgHTML(s.value,ytd.v,d,false,false).replace(/<span>= 0[^<]*<\/span>/,'<span>нет</span>'),`с ${fmtD(ytd.day)}`]);
   return out;
 }
 function plural(n,a,b,c){const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c;}

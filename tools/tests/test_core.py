@@ -637,7 +637,7 @@ def main():
             check('мини-графики на плитках топлива', page.locator('#rows-fuel .t-spark path').count() >= 1)
             check('на главной нет «= 0»', '= 0' not in page.inner_text('#s-home'))
             zero = page.evaluate("chgHTML(10,10,2,false,false,true)")
-            check('без изменения на главной — пусто, на графике — «= 0 %»', 'zero' in zero and '= 0' not in zero and '= 0 %' in page.evaluate("chgHTML(10,10,2)"), zero)
+            check('без изменения — пусто (главная и строка курса), иначе «= 0 %»', 'zero' in zero and '= 0' not in zero and '= 0 %' in page.evaluate("chgHTML(10,10,2)"), zero)
             page.click('#tabs button[data-tab=chart]'); page.click('#segSrc button[data-v=nbu]'); page.click('#segPer button[data-v="365"]')   # НБУ за год — точки по всей ширине
             page.wait_for_function("CH&&CH.id==='usd-nbu'&&+document.querySelector('#chart').dataset.n>50&&document.querySelector('#stats .stat')", timeout=8000); page.wait_for_timeout(300)
             cdp = ctx.new_cdp_session(page)
@@ -667,7 +667,7 @@ def main():
             page.add_init_script("if(!localStorage.getItem('kursy-settings'))localStorage.setItem('kursy-settings', JSON.stringify({group:'fx',asset:'usd',src:'cash',side:'sell',per:'30'}))")   # только при первом запуске
             page.goto(APP); wait_tiles(page); page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(800)
             check('сторона: Покупка / Продажа / Оба', [x.text_content() for x in page.locator('#segSide button').all()] == ['Покупка', 'Продажа', 'Оба'])
-            check('кнопка «НБУ» у кассы, выключена', page.locator('#nbuBtn').count() == 1 and 'on' not in (page.get_attribute('#nbuBtn', 'class') or ''))
+            check('плашка «НБУ» у кассы, выключена', page.locator('#nbuBtn').is_visible() and page.get_attribute('#nbuBtn', 'aria-pressed') == 'false' and page.locator('#chNbuLine').is_hidden())
             stl = lambda: [x.get_attribute('data-stat') for x in page.locator('#stats .stat').all()]
             check('«С 1 января» в статистике', 'С 1 января' in stl(), stl())
             page.click('#segSide button[data-v=both]'); page.wait_for_function("document.querySelector('#stats [data-stat=\"Спред\"]')", timeout=5000)
@@ -677,14 +677,17 @@ def main():
             exp = (Lv['usd-cash-sell'] - Lv['usd-cash-buy']) / Lv['usd-cash-buy'] * 100
             check('спред = (продажа − покупка) / покупка', spv == fmt(exp, 2) + '\u00a0%' or spv.replace('\u202f', ' ').replace('\u00a0', ' ') == fmt(exp, 2).replace('\u202f', ' ').replace('\u00a0', ' ') + ' %', (spv, exp))
             page.click('#nbuBtn'); page.wait_for_function("document.querySelector('#stats [data-stat=\"К НБУ\"]')", timeout=5000)
-            check('«НБУ»: пунктир и «К НБУ»', page.locator('#chart path[stroke-dasharray]').count() == 1 and 'on' in page.get_attribute('#nbuBtn', 'class'))
+            check('«НБУ»: пунктир, строка НБУ и «К НБУ»', page.locator('#chart path[stroke-dasharray]').count() == 1 and page.get_attribute('#nbuBtn', 'aria-pressed') == 'true' and page.locator('#chNbuLine').is_visible() and 'НБУ' in page.text_content('#chNbuLine'))
+            check('«Оба»: две строки курса, изменение в процентах', page.locator('#chBuyLine').is_visible() and page.text_content('#chLbl').strip() == 'Продажа' and ('%' in page.text_content('#chChg') or page.text_content('#chChg').strip() == '') and '·' not in page.text_content('#chChg'))
+            ov = page.evaluate("(()=>{const b=document.querySelector('#nbuBtn').getBoundingClientRect();return [...document.querySelectorAll('#curBox .cur-line:not([hidden]) > *')].some(e=>{const r=e.getBoundingClientRect();return r.right>b.left+1&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom;});})()")
+            check('плашка «НБУ» не наезжает на строки курса', not ov)
             bx = page.locator('#chart').bounding_box(); page.mouse.move(bx['x'] + bx['width'] * 0.9, bx['y'] + bx['height'] / 2); page.wait_for_timeout(200)
             check('подсказка: покупка и НБУ', 'покупка' in page.text_content('#tip') and 'НБУ' in page.text_content('#tip'), page.text_content('#tip'))
             page.reload(); wait_tiles(page); page.click('#tabs button[data-tab=chart]')
-            page.wait_for_function("document.querySelector('#nbuBtn')&&document.querySelector('#segSide .on')", timeout=5000)
-            check('«Оба» и «НБУ» запоминаются', page.locator('#segSide button.on').text_content() == 'Оба' and 'on' in page.get_attribute('#nbuBtn', 'class'))
+            page.wait_for_function("document.querySelector('#segSide .on')&&document.querySelector('#nbuBtn').getAttribute('aria-pressed')==='true'", timeout=5000)
+            check('«Оба» и «НБУ» запоминаются', page.locator('#segSide button.on').text_content() == 'Оба' and page.get_attribute('#nbuBtn', 'aria-pressed') == 'true')
             page.click('#segSrc button[data-v=nbu]'); page.wait_for_timeout(500)
-            check('у НБУ нет «Оба» и кнопки «НБУ»', page.locator('#segSide').is_hidden() and page.locator('#nbuBtn').count() == 0)
+            check('у НБУ нет «Оба» и плашки «НБУ»', page.locator('#segSide').is_hidden() and page.locator('#nbuBtn').is_hidden() and page.locator('#chNbuLine').is_hidden())
             check('нет ошибок JS', not errs, errs)
             ctx.close()
 
