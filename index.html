@@ -184,6 +184,9 @@
   .cc-body .seg.segc{margin:10px 0 0;}
   .f-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
   .f-note{margin-top:5px; font-size:calc(12.5px * var(--fs)); color:var(--ink-soft);}
+  #dpCmpRow.three{grid-template-columns:1fr 1fr 1fr;}
+  .f-row{align-items:end;}   /* поля в ряд — на одном уровне, даже если подпись в две строки */
+  .cc-sub{margin:16px 0 8px; padding-top:12px; border-top:1px solid var(--border); font-size:calc(12.5px * var(--fs)); font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--ink-soft);}
   .f-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
   .f-chips button{min-height:28px; padding:3px 10px; border-radius:14px; border:1px solid var(--pline); background:var(--btn-bg); color:var(--ink); font:inherit; font-size:calc(12.5px * var(--fs)); font-weight:500;}
   .f-chips button.on{background:var(--primary); border-color:var(--primary); color:#fff;}
@@ -344,19 +347,27 @@
   </section>
   <section class="card hcoll" id="cc-dep" data-k="dep">
     <h2 class="coll-h" data-k="dep"><span class="grow">Депозит</span><button type="button" class="info-btn" data-info="info-dep" aria-expanded="false" aria-label="Пояснение">i</button><span class="chev" aria-hidden="true">▾</span></h2>
-    <p class="card-info" id="info-dep" hidden>Любая сумма в гривнах. Кнопки под ставкой подставляют ставку из данных: средняя по новым депозитам в гривне, доходность ОВДП на год, учётная ставка НБУ. Налог по умолчанию 23 % (18 % НДФЛ + 5 % военный сбор). «С учётом инфляции» — сколько вклад реально прибавит или потеряет при нынешней годовой инфляции. «Если бы положили … назад» — тот же срок по истории: депозит под тогдашнюю среднюю ставку против покупки долларов в кассе тогда и продажи сейчас.</p>
+    <p class="card-info" id="info-dep" hidden>Любая сумма в гривнах. Налог по умолчанию 23 % (18 % НДФЛ + 5 % военный сбор). «С учётом инфляции» — сколько вклад реально прибавит или потеряет при нынешней годовой инфляции. «Если бы положили … назад» — тот же срок по истории: депозит под тогдашнюю среднюю ставку против покупки долларов в кассе тогда и продажи сейчас. «Сравнить с валютой»: «У меня гривна» — какой курс покупки нужен в конце срока, чтобы купить валюту сейчас и продать потом было не хуже вклада; «У меня валюта» — сумма в валюте: продать её, положить гривну на вклад и выкупить в конце; «Предел курса продажи» — выше него вклад уже невыгоден. Курс сейчас — по карте, кассе или своему (как в «Обмене»). Прогноз — по желанию.</p>
     <div class="cc-body">
       <label class="f-lbl" for="dpA">Сумма, грн</label><input class="inp" id="dpA" inputmode="decimal" autocomplete="off" placeholder="0">
       <div class="f-row">
         <div><label class="f-lbl" for="dpR">Ставка, % годовых</label><input class="inp" id="dpR" inputmode="decimal" autocomplete="off" placeholder="0"></div>
         <div><label class="f-lbl" for="dpT">Срок, мес.</label><input class="inp" id="dpT" inputmode="numeric" autocomplete="off" placeholder="0"></div>
       </div>
-      <div class="f-chips" id="dpChips"></div>
       <div class="f-row">
         <div><label class="f-lbl" for="dpCap">Капитализация</label><select id="dpCap" class="dd"><option value="none">Нет</option><option value="month">Ежемес.</option></select></div>
         <div><label class="f-lbl" for="dpTax">Налог, %</label><input class="inp" id="dpTax" inputmode="decimal" autocomplete="off"></div>
       </div>
       <div class="res" id="dpRes"></div>
+      <div class="cc-sub">Сравнить с валютой</div>
+      <select id="dpMode" class="dd" aria-label="Что у меня"><option value="uah">У меня гривна</option><option value="fx">У меня валюта</option></select>
+      <div class="f-row" id="dpCmpRow">
+        <div><label class="f-lbl" for="dpCur">Валюта</label><select id="dpCur" class="dd"><option value="usd">USD</option><option value="eur">EUR</option></select></div>
+        <div id="dpUBox" hidden><label class="f-lbl" for="dpU" id="dpULbl">Сумма, USD</label><input class="inp" id="dpU" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div><label class="f-lbl" for="dpF" id="dpFLbl">Курс покупки в конце</label><input class="inp" id="dpF" inputmode="decimal" autocomplete="off" placeholder="прогноз"></div>
+      </div>
+      <div class="seg segc" id="dpSrc"></div>
+      <div class="res" id="dpCmp"></div>
       <div id="dpHist"></div>
     </div>
   </section>
@@ -406,7 +417,7 @@
 
 <script>
 'use strict';
-const APP_VERSION='1.27', APP_DATE='29.12.2026';
+const APP_VERSION='1.28', APP_DATE='31.12.2026';
 const DATA_BASE='https://raw.githubusercontent.com/mrtekhnik/rates/main/';
 const FIRST_YEAR=2009;                 // daily/ГОД.json — с 2009 года (там только инфляция; нет файла — год пропускается)
 const HOURLY_MAX_DAYS=7;               // 1 и 7 дней — по часам, месяц и больше — по дням (close)
@@ -1256,8 +1267,14 @@ function renderCalc(){
   const dp=S.dep=Object.assign({a:'',r:'',t:'12',cap:'none',tax:'23'},S.dep||{});
   for(const [id,k] of [['dpA','a'],['dpR','r'],['dpT','t'],['dpTax','tax']])if(document.activeElement!==$('#'+id))$('#'+id).value=dp[k];
   $('#dpCap').value=dp.cap;
-  const ch=[['dep-uah','Депозит'],['ovdp-1y','ОВДП'],['key-rate','Учётная']].map(([id,l])=>{const x=latestOf(id);return x?[id,l,x.value]:null;}).filter(Boolean);
-  $('#dpChips').innerHTML=ch.map(([id,l,v])=>`<button type="button" data-r="${fmtIn(v,2).replace(/,00$/,'')}" class="${numIn(dp.r)===v?'on':''}">${l} ${fmtNum(v,2).replace(/,00$/,'').replace(/(,\d)0$/,'$1')}</button>`).join('');
+  Object.assign(dp,Object.assign({mode:'uah',cur:'usd',src:'cash',f:'',u:''},dp));
+  $('#dpMode').value=dp.mode;$('#dpCur').value=dp.cur;
+  if(document.activeElement!==$('#dpF'))$('#dpF').value=dp.f;
+  if(document.activeElement!==$('#dpU'))$('#dpU').value=dp.u;
+  $('#dpUBox').hidden=dp.mode!=='fx';$('#dpCmpRow').classList.toggle('three',dp.mode==='fx');$('#dpULbl').textContent='Сумма, '+dp.cur.toUpperCase();
+  $('#dpFLbl').textContent=dp.mode==='uah'?'Курс покупки в конце':'Курс продажи в конце';
+  const ds=exSrcs(dp.cur);if(!ds.some(([k])=>k===dp.src))dp.src=ds[0][0];
+  segHTML($('#dpSrc'),ds,dp.src,'v');
   dpCalc();
   // свёрнутые блоки: по умолчанию «Обмен» раскрыт
   const op=S.calcOpen||{ex:true};
@@ -1283,6 +1300,7 @@ function exCalc(){
 }
 function dpCalc(){
   const dp=S.dep,A=numIn(dp.a),r=numIn(dp.r),T=Math.round(numIn(dp.t)),tx=numIn(dp.tax)||0,res=$('#dpRes');
+  dpCmp(r,T,tx);
   if(!(A>0&&r>0&&T>0)){res.innerHTML='';$('#dpHist').innerHTML='';return;}
   const calc=(rate)=>{const gross=dp.cap==='month'?A*(Math.pow(1+rate/1200,T)-1):A*rate/100*T/12;const tax=gross*tx/100;return {gross,tax,net:gross-tax,total:A+gross-tax};};
   const c=calc(r);
@@ -1292,6 +1310,32 @@ function dpCalc(){
     rows.push([`С учётом инфляции (${fmtNum(cpi.value,1)} %)`,`<span class="${real>=0?'up':'down'}">${real>=0?'+':'−'}${fmtNum(Math.abs(real),1)} %</span>`]);}
   res.innerHTML=rows.map(([l,v,k])=>`<div class="r${k?' '+k:''}"><span>${l}</span><span>${v}</span></div>`).join('');
   dpHist(calc,A,T);
+}
+// «Сравнить с валютой» (как в «Накоплениях»); g — чистый доход вклада за срок (доля), от суммы не зависит
+// «У меня гривна»: купить валюту сейчас по курсу продажи S и продать в конце по курсу покупки → нужен курс S·(1+g)
+// «У меня валюта» (сумма в валюте): продать сейчас по курсу покупки B, вклад, выкупить в конце → предел курса продажи B·(1+g)
+function dpCmp(r,T,tx){
+  const dp=S.dep,box=$('#dpCmp'),p=exPair(dp.cur,dp.src),cu=dp.cur.toUpperCase(),f=numIn(dp.f);
+  const msg=t=>{box.innerHTML=`<div class="r"><span>${t}</span><span></span></div>`;};
+  const A=dp.mode==='fx'?numIn(dp.u):numIn(dp.a);
+  if(!(r>0&&T>0&&A>0)){msg(dp.mode==='fx'?`Введите сумму в ${cu}, ставку и срок`:'Введите сумму, ставку и срок');return;}
+  if(!p||!(p[0]>0)){msg(`Укажите курсы ${cu}`);return;}
+  const [B,Sl]=p,gross=dp.cap==='month'?Math.pow(1+r/1200,T)-1:r/100*T/12,g=gross*(1-tx/100);
+  const pc=x=>fmtNum(x*100,2)+' %',sg=x=>x>=0?'+':'−';
+  const rows=[];
+  if(dp.mode==='fx'){
+    const uah=A*B,limit=B*(1+g);
+    rows.push([`Продажа по ${fmtNum(B,2)}`,`${fmtNum(uah,0)} грн`],['Доход вклада',pc(g)],['Спред банка',pc(Sl/B-1)],['Предел курса продажи',fmtNum(limit,2),'big'],
+      [`Сейчас ${fmtNum(Sl,2)}`,`${sg(limit-Sl)}${pc(Math.abs(limit/Sl-1))} (${sg(limit-Sl)}${fmtNum(Math.abs(limit-Sl),2)} грн)`]);
+    if(limit<Sl)rows.push(['<span class="down">Вклад не покроет спред</span>','']);
+    if(f>0){const back=uah*(1+g)/f,df=back-A;rows.push([`Выкуп по ${fmtNum(f,2)}`,`${fmtNum(back,2)} ${cu}`],['Разница',`<span class="${df>=0?'up':'down'}">${sg(df)}${fmtNum(Math.abs(df),2)} ${cu} (${df>=0?'вклад':'валюта'} выгоднее)</span>`]);}
+  }else{
+    const need=Sl*(1+g),D=A*(1+g);
+    rows.push(['Доход вклада',pc(g)],['Спред банка',pc(Sl/B-1)],['Нужен курс покупки',fmtNum(need,2),'big'],
+      [`Сейчас ${fmtNum(B,2)}`,`${sg(need-B)}${pc(Math.abs(need/B-1))} (${sg(need-B)}${fmtNum(Math.abs(need-B),2)} грн)`]);
+    if(f>0){const v=A/Sl*f,df=v-D;rows.push([`${cu} по ${fmtNum(f,2)}`,fmtNum(v,0)],['Против вклада',`<span class="${df>0?'up':'down'}">${sg(df)}${fmtNum(Math.abs(df),0)} (${df>0?'валюта':'вклад'} выгоднее)</span>`]);}
+  }
+  box.innerHTML=rows.map(([l,v,k])=>`<div class="r${k?' '+k:''}"><span>${l}</span><span>${v}</span></div>`).join('');
 }
 // «Если бы положили T мес. назад»: депозит под тогдашнюю среднюю ставку против покупки USD в кассе тогда и продажи сейчас
 let dpGen=0;
@@ -1323,8 +1367,7 @@ $('#s-calc').addEventListener('click',e=>{
   const b=e.target.closest('button[data-v]');
   if(b&&b.closest('#exSrc')){S.ex.src=b.dataset.v;saveS();renderCalc();return;}
   if(b&&b.closest('#exDir')){S.ex.dir=b.dataset.v;saveS();renderCalc();return;}
-  const r=e.target.closest('#dpChips button');
-  if(r){S.dep.r=r.dataset.r;saveS();renderCalc();}
+  if(b&&b.closest('#dpSrc')){S.dep.src=b.dataset.v;saveS();renderCalc();}
 });
 $('#exCur').addEventListener('change',e=>{S.ex.cur=e.target.value;saveS();renderCalc();});
 $('#dpCap').addEventListener('change',e=>{S.dep.cap=e.target.value;saveS();dpCalc();});
@@ -1333,7 +1376,11 @@ $('#exB').addEventListener('input',e=>{S.ex.b=e.target.value;S.ex.last='b';saveS
 for(const [id,i] of [['exOB',0],['exOS',1]])$('#'+id).addEventListener('input',e=>{
   const c=S.ex.cur,o=S.exOwn=Object.assign({},S.exOwn);const p=(o[c]||exDefault(c)).slice();p[i]=numIn(e.target.value);o[c]=p;saveS();exCalc();});
 for(const [id,k] of [['dpA','a'],['dpR','r'],['dpT','t'],['dpTax','tax']])$('#'+id).addEventListener('input',e=>{S.dep[k]=e.target.value;saveS();
-  if(k==='r')$('#dpChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',numIn(b.dataset.r)===numIn(e.target.value)));dpCalc();});
+  dpCalc();});
+$('#dpMode').addEventListener('change',e=>{S.dep.mode=e.target.value;S.dep.f='';saveS();renderCalc();});
+$('#dpCur').addEventListener('change',e=>{S.dep.cur=e.target.value;S.dep.f='';saveS();renderCalc();});
+$('#dpF').addEventListener('input',e=>{S.dep.f=e.target.value;saveS();dpCalc();});
+$('#dpU').addEventListener('input',e=>{S.dep.u=e.target.value;saveS();dpCalc();});
 // на «Расчётах» кнопка «Свернуть/раскрыть все» тоже есть
 /* ---------- «Назад» и Esc ----------
    «Главная» — нижняя запись истории (d:0); «График» и «Расчёты» — запись поверх (d:1, между ними — замена записи); «Настройки» — поверх текущей вкладки (d+1).

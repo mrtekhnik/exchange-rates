@@ -235,7 +235,9 @@ def main():
             check('НБУ «Всё» — с 2015 года', page.evaluate("CH.pts[0][2]") == '01.01.2015', page.evaluate("CH.pts[0][2]"))
             check('пропущенный год (404) — разрыв линии, без ошибки', page.evaluate("CH.pts.every(p=>!p[2].endsWith('2017'))") and page.get_attribute('#chart path', 'd').count('M') == 2)
             yh = {k: v for k, v in data.hits.items() if k.startswith('daily/')}
-            check('годы с 2009 запрошены, каждый — один раз', len(yh) == datetime.now().year - 2009 + 1 and all(v == 1 for v in yh.values()), yh)
+            # 31 декабря курс НБУ уже на 1 января — тогда запрашивается и файл следующего года
+            ny = (datetime.now() + timedelta(days=1)).year
+            check('годы с 2009 запрошены, каждый — один раз', set(yh) == {f'daily/{y}.json' for y in range(2009, ny + 1)} and all(v == 1 for v in yh.values()), yh)
             page.click('#segPer button[data-v="7"]'); page.wait_for_timeout(300)
             page.click('#segSrc button[data-v="cash"]'); page.wait_for_timeout(300)
             per('7')
@@ -725,17 +727,32 @@ def main():
             check('золото: Слиток / Свой, сумма в граммах', [x.text_content() for x in page.locator('#exSrc button').all()] == ['Слиток', 'Свой'] and page.text_content('#exALbl') == 'Сумма, г')
             # депозит
             page.click('#cc-dep .coll-h'); page.wait_for_timeout(100)
-            page.fill('#dpA', '100000'); page.fill('#dpT', '12'); page.click('#dpChips button:first-child'); page.wait_for_timeout(300)
-            r = Lv['dep-uah']; net = 100000 * r / 100 * (1 - 0.23)
-            check('депозит: ставка из кнопки, доход чистыми', abs(nv('#dpR') - r) < 0.001 and fmt(net, 2) in page.text_content('#dpRes'), (page.input_value('#dpR'), page.text_content('#dpRes')))
+            page.fill('#dpA', '100000'); page.fill('#dpT', '12'); page.fill('#dpR', '12,5'); page.wait_for_timeout(300)
+            r = 12.5; net = 100000 * r / 100 * (1 - 0.23)
+            check('депозит: доход чистыми', fmt(net, 2) in page.text_content('#dpRes'), page.text_content('#dpRes'))
+            check('кнопок ставок нет', page.locator('#dpChips').count() == 0)
             page.select_option('#dpCap', 'month'); page.wait_for_timeout(100)
             gross = 100000 * ((1 + r / 1200) ** 12 - 1)
             check('капитализация ежемесячно', fmt(gross, 2) in page.text_content('#dpRes'), page.text_content('#dpRes'))
             check('строка «С учётом инфляции»', 'инфляции' in page.text_content('#dpRes'))
             page.wait_for_timeout(500)
             check('«Если бы положили 1 год назад» по истории', 'год назад' in page.text_content('#dpHist') and 'выгоднее' in page.text_content('#dpHist'), page.text_content('#dpHist'))
+            # сравнить с валютой (формулы «Накоплений»)
+            page.select_option('#dpCap', 'none'); page.fill('#dpT', '3'); page.fill('#dpR', '15,5'); page.fill('#dpA', '50000')
+            page.click('#dpSrc button[data-v=cash]'); page.select_option('#dpMode', 'uah'); page.wait_for_timeout(200)
+            B, Sv = Lv['usd-cash-buy'], Lv['usd-cash-sell']; g = 0.155 * 3 / 12 * 0.77
+            check('«У меня гривна»: нужен курс покупки = продажа × (1 + доход)', fmt(Sv * (1 + g), 2) in page.text_content('#dpCmp'), page.text_content('#dpCmp'))
+            page.fill('#dpF', '50'); page.wait_for_timeout(150)
+            check('прогноз: валюта по 50', fmt(50000 / Sv * 50, 0) in page.text_content('#dpCmp'), page.text_content('#dpCmp'))
+            page.select_option('#dpMode', 'fx'); page.wait_for_timeout(150)
+            check('«У меня валюта»: поле суммы в валюте', page.locator('#dpU').is_visible() and page.text_content('#dpULbl') == 'Сумма, USD' and page.text_content('#dpFLbl') == 'Курс продажи в конце')
+            page.fill('#dpU', '1000'); page.fill('#dpF', '46'); page.wait_for_timeout(150)
+            back = 1000 * B * (1 + g) / 46
+            check('«У меня валюта»: предел курса и выкуп', fmt(B * (1 + g), 2) in page.text_content('#dpCmp') and fmt(back, 2) in page.text_content('#dpCmp'), page.text_content('#dpCmp'))
+            fy = page.evaluate("[...document.querySelectorAll('#dpCmpRow .inp,#dpCmpRow .dd')].map(e=>Math.round(e.getBoundingClientRect().top))")
+            check('поля в ряду на одном уровне', len(set(fy)) == 1, fy)
             page.reload(); wait_tiles(page); page.click('#tabs button[data-tab=calc]'); page.wait_for_timeout(300)
-            check('поля депозита запоминаются', page.input_value('#dpA') == '100000' and page.input_value('#dpCap') == 'month')
+            check('поля депозита запоминаются', page.input_value('#dpA') == '50000' and page.input_value('#dpCap') == 'none' and page.input_value('#dpMode') == 'fx' and page.input_value('#dpU') == '1000')
             # «Назад»: «Главная» → «Расчёты» → «График» → «Назад» → «Главная»
             page.click('#tabs button[data-tab=chart]'); page.wait_for_timeout(300)
             check('«Расчёты» → «График» без новой записи', page.evaluate('history.state.d') == 1)
